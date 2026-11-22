@@ -1,7 +1,9 @@
 .room {
+  --slab: min(42vw, 54vh, 540px);
   position: relative;
   height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background:
     radial-gradient(70% 46% at 50% 108%, rgba(243, 239, 230, 0.07), transparent 58%),
     #090909;
@@ -67,13 +69,17 @@
   position: absolute;
   left: 50%;
   top: 46%;
-  width: min(62vw, 780px);
-  aspect-ratio: 16 / 9;
-  margin-left: calc(min(62vw, 780px) / -2);
-  margin-top: calc(min(62vw, 780px) * -0.28125);
+  width: var(--slab);
+  aspect-ratio: 1;
+  margin-left: calc(var(--slab) / -2);
+  margin-top: calc(var(--slab) / -2);
   transform-style: preserve-3d;
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
+}
+
+.room.is-loop .slab {
+  transition: none;
 }
 
 .slab-face {
@@ -249,10 +255,8 @@
 }
 
 @media (max-width: 700px) {
-  .slab {
-    width: min(84vw, 780px);
-    margin-left: calc(min(84vw, 780px) / -2);
-    margin-top: calc(min(84vw, 780px) * -0.28125);
+  .room {
+    --slab: min(74vw, 62vh);
   }
 
   .room-caption {

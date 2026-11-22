@@ -71,6 +71,125 @@ export const exampleProjects = [
       { label: "Marks", text: "Sixteen strokes. One of them holds the light at the end." },
     ],
   },
+  {
+    slug: "harbor-line",
+    title: "Harbor Line",
+    kind: "Title sequence",
+    year: "2024",
+    image: asset("refs/four.jpg"),
+    summary: "Forty seconds. A name arrives by water and leaves before the harbor does.",
+    info: [
+      { label: "Length", value: "40 seconds" },
+      { label: "Role", value: "Direction, design" },
+    ],
+    contains: [
+      { label: "Film", text: "The title rides one wake. The rest of the harbor stays still." },
+      { label: "Still", text: "A reference frame for the water and the line of the shore." },
+      { label: "Notes", text: "No credits on the water. The name is the only mark." },
+    ],
+  },
+  {
+    slug: "pale-signal",
+    title: "Pale Signal",
+    kind: "Ident",
+    year: "2024",
+    image: asset("refs/five.jpg"),
+    summary: "Three seconds. A pale mark flares once and holds.",
+    info: [
+      { label: "Length", value: "3 seconds" },
+      { label: "Role", value: "Design" },
+    ],
+    contains: [
+      { label: "Ident", text: "Built to sit at the head of a reel and disappear." },
+      { label: "Still", text: "A reference frame for the color of the flare." },
+      { label: "Mark", text: "One stroke. It does not repeat inside the three seconds." },
+    ],
+  },
+  {
+    slug: "night-glass",
+    title: "Night Glass",
+    kind: "Brand film",
+    year: "2026",
+    image: asset("refs/six.jpg"),
+    summary: "A minute after dark. Glass takes the only light in the room.",
+    info: [
+      { label: "Length", value: "60 seconds" },
+      { label: "Role", value: "Design, animation" },
+    ],
+    contains: [
+      { label: "Film", text: "The light crosses three planes and stops in the glass." },
+      { label: "Still", text: "A reference frame for the night and the edge of the glass." },
+      { label: "Studies", text: "The room stays black. Only the glass is allowed to shine." },
+    ],
+  },
+  {
+    slug: "meridian",
+    title: "Meridian",
+    kind: "Title sequence",
+    year: "2023",
+    image: asset("refs/seven.jpg"),
+    summary: "Two minutes. A line of longitude becomes the title.",
+    info: [
+      { label: "Length", value: "2 minutes" },
+      { label: "Role", value: "Direction, design" },
+    ],
+    contains: [
+      { label: "Film", text: "The line travels. The letters arrive where it stops." },
+      { label: "Still", text: "A reference frame for the land the line crosses." },
+      { label: "Notes", text: "No map. The meridian is drawn by the camera." },
+    ],
+  },
+  {
+    slug: "afterimage",
+    title: "Afterimage",
+    kind: "Ident",
+    year: "2024",
+    image: asset("refs/eight.jpg"),
+    summary: "Four seconds. A shape remains after the light has gone.",
+    info: [
+      { label: "Length", value: "4 seconds" },
+      { label: "Role", value: "Design, animation" },
+    ],
+    contains: [
+      { label: "Ident", text: "The mark is what is left, not what is shown." },
+      { label: "Still", text: "A reference frame for the color that lingers." },
+      { label: "Shape", text: "One form. It fades instead of cutting." },
+    ],
+  },
+  {
+    slug: "low-orbit",
+    title: "Low Orbit",
+    kind: "Brand film",
+    year: "2025",
+    image: asset("refs/nine.jpg"),
+    summary: "Seventy seconds. A ring passes once, close to the ground.",
+    info: [
+      { label: "Length", value: "70 seconds" },
+      { label: "Role", value: "Design, animation" },
+    ],
+    contains: [
+      { label: "Film", text: "The pass is a single arc. Nothing else enters." },
+      { label: "Still", text: "A reference frame for the ground under the arc." },
+      { label: "Studies", text: "The ring stays thin. The ground does the scale." },
+    ],
+  },
+  {
+    slug: "kindling",
+    title: "Kindling",
+    kind: "Title sequence",
+    year: "2023",
+    image: asset("refs/ten.jpg"),
+    summary: "Fifty seconds. A small light starts the title and does not spread.",
+    info: [
+      { label: "Length", value: "50 seconds" },
+      { label: "Role", value: "Direction, design" },
+    ],
+    contains: [
+      { label: "Film", text: "The light stays in one place. The title comes to it." },
+      { label: "Still", text: "A reference frame for the first point of light." },
+      { label: "Notes", text: "No fire. The kindling is only the start of the name." },
+    ],
+  },
 ]
 
 export function pad(n) {

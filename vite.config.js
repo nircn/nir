@@ -19,5 +19,8 @@ export default defineConfig({
   plugins: [react(), githubPagesSpaFallback()],
   server: {
     port: 5173,
+    watch: {
+      ignored: ["**/public/refs/**", "**/public/videos/**"],
+    },
   },
 })
