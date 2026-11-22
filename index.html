@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090909" />
+    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;1,400&family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <title>NiR · Motion</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #090909;
+        color: #f3efe6;
+      }
+      .boot {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-sizing: border-box;
+        padding: 28px;
+        font-family: Georgia, serif;
+      }
+      .boot strong {
+        font-size: 1.7rem;
+        font-style: italic;
+        font-weight: 400;
+      }
+      .boot p {
+        max-width: 26rem;
+        margin: 0;
+        font-family: "Helvetica Neue", sans-serif;
+        font-size: 0.95rem;
+        line-height: 1.5;
+        color: #c4beb3;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot">
+        <strong>NiR</strong>
+        <p>This file is only the shell. The site itself is at http://localhost:5173/</p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
