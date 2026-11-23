@@ -13,9 +13,17 @@
 const asset = (path) => `${import.meta.env.BASE_URL}${path}`
 
 export const site = {
-  name: "NiR",
-  discipline: "Motion",
+  name: "NIR COHEN",
+  discipline: "Motion Design",
 }
+
+// Paste a full URL into href. Leave it "" until the address is ready.
+export const contact = [
+  { label: "Email", href: "mailto:nir1237@gmail.com" },
+  { label: "Instagram", href: "" },
+  { label: "LinkedIn", href: "" },
+  { label: "CV", href: "" },
+]
 
 export const projects = []
 

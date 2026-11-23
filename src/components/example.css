@@ -34,8 +34,9 @@
 
 .room-bar a,
 .room-bar span,
-.room-caption h1,
+.room-caption a,
 .room-caption p,
+.room-contact,
 .room-nav {
   pointer-events: auto;
 }
@@ -43,6 +44,7 @@
 .room-stage {
   position: absolute;
   inset: 0;
+  z-index: 1;
   perspective: 1280px;
   perspective-origin: 50% 42%;
 }
@@ -54,15 +56,23 @@
   transition: transform 0.45s ease;
 }
 
-.room-floor {
+.room-vignette {
   position: absolute;
-  left: -30%;
-  right: -30%;
-  top: 58%;
-  height: 80%;
-  background: linear-gradient(to bottom, rgba(243, 239, 230, 0.09), transparent 42%);
-  transform: rotateX(74deg);
-  transform-origin: center top;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 72% 62% at 50% 46%,
+    transparent 0%,
+    rgba(0, 0, 0, 0.16) 48%,
+    rgba(0, 0, 0, 0.78) 100%
+  );
+}
+
+.room-stage,
+.room-world,
+.slab {
+  pointer-events: none;
 }
 
 .slab {
@@ -75,11 +85,79 @@
   margin-top: calc(var(--slab) / -2);
   transform-style: preserve-3d;
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.room-hits {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+.slab-hit {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  visibility: hidden;
   cursor: pointer;
+  perspective: 900px;
+}
+
+.room.is-scrolling .slab-hit {
+  pointer-events: none;
 }
 
 .room.is-loop .slab {
   transition: none;
+}
+
+.room.is-scrolling .slab {
+  pointer-events: none;
+}
+
+.slab-label {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 140%;
+  text-align: center;
+  color: var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  bottom: calc(var(--face-h, 200px) + 28px);
+  transform: translateX(-50%) translateY(22px) rotateY(var(--tilt, 0deg));
+  transform-origin: center bottom;
+  transition: opacity 0.35s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slab-hit.is-hot .slab-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) rotateY(var(--tilt, 0deg));
+}
+
+.slab-label strong {
+  font-family: var(--helvetica);
+  font-style: normal;
+  font-weight: 500;
+  font-size: clamp(1.6rem, 2.4vw, 2.4rem);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+.slab-label span {
+  font-family: var(--helvetica);
+  font-weight: 300;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .slab-face {
@@ -89,6 +167,12 @@
   background: #101010;
   border: 1px solid rgba(243, 239, 230, 0.28);
   box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
+}
+
+.slab.is-hot .slab-face {
+  transform: scale(1.06);
+  filter: grayscale(0) brightness(1.05);
 }
 
 .slab:not(.is-front) .slab-face {
@@ -102,20 +186,27 @@
   object-fit: cover;
 }
 
-.room-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 14px;
-  pointer-events: auto;
-}
-
 .room-hint {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: calc(46% + var(--slab) / 2 + 77px);
+  display: flex;
+  align-items: center;
+  gap: 18px;
   margin: 0;
+  transform: translateX(-50%);
   font-size: 0.72rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.room-hint-arrow {
+  font-size: 0.95rem;
+  letter-spacing: 0;
 }
 
 .plate {
@@ -223,18 +314,36 @@
   }
 }
 
-.room-caption h1 {
-  margin: 0;
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 400;
-  font-size: clamp(2.8rem, 6vw, 4.8rem);
-  line-height: 0.9;
-  letter-spacing: -0.035em;
+.room-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
-.room-caption .meta {
-  margin-top: 12px;
+.room-contact-title {
+  margin: 0 0 6px;
+  font-family: var(--helvetica);
+  font-style: normal;
+  font-weight: 500;
+  font-size: clamp(2rem, 4vw, 2rem);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+
+.room-contact a,
+.room-contact span {
+  font-family: var(--helvetica);
+  font-weight: 300;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.room-contact a:hover {
+  color: var(--hover);
 }
 
 .room-nav {
@@ -268,6 +377,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .slab,
+  .slab-face,
+  .slab-label,
   .room-world {
     transition: none;
   }

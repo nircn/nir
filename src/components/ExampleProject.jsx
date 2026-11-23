@@ -18,16 +18,14 @@ export default function ExampleProject() {
 
   return (
     <div className="project-page">
+      <Link to="/" state={{ slug: project.slug }} className="sheet-close" aria-label="Close">
+        <span aria-hidden="true">×</span>
+      </Link>
       <header className="header">
         <Link to="/" state={{ slug: project.slug }} className="brand">
           <span className="brand-name">{site.name}</span>
           <span className="brand-role">{site.discipline}</span>
         </Link>
-        <div className="header-right">
-          <Link to="/" state={{ slug: project.slug }} className="text-btn">
-            Frames
-          </Link>
-        </div>
       </header>
 
       <article className="project">
@@ -65,9 +63,6 @@ export default function ExampleProject() {
           ))}
         </ol>
 
-        <Link to="/" state={{ slug: project.slug }} className="end-link">
-          Back to frames
-        </Link>
       </article>
     </div>
   )
