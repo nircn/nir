@@ -1,299 +1,250 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { contact, exampleProjects as pieces, site } from "../content/projects"
+import ArcCardCarousel from "./ui/arc-card-carousel"
+import KineticGrid from "./ui/kinetic-grid"
 import "./example.css"
 
-const COUNT = pieces.length
-const WHEEL_GAIN = 0.0036
-const COAST_DECAY = 10
-const CYCLE_SECONDS = 18
-const READ_MS = 2400
+const PHONE = "(max-width: 760px)"
 
-function pad(n) {
-  return String(n).padStart(2, "0")
+function usePhone() {
+  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE)
+    const onChange = () => setPhone(mq.matches)
+    onChange()
+    mq.addEventListener("change", onChange)
+    return () => mq.removeEventListener("change", onChange)
+  }, [])
+  return phone
 }
 
-function wrap(value) {
-  return ((value % COUNT) + COUNT) % COUNT
-}
-
-function offsetOf(index, progress) {
-  const raw = wrap(index - progress)
-  return raw > COUNT / 2 ? raw - COUNT : raw
-}
-
-function startIndex(state) {
-  const index = pieces.findIndex((item) => item.slug === state?.slug)
-  return index >= 0 ? index : 0
-}
-
-function pose(offset, time, index, reduce) {
-  const depth = Math.min(Math.abs(offset), 1)
-  const away = Math.abs(offset)
-  const bob = reduce ? 0 : Math.sin(time * 0.28 + index * 0.9) * 7
-  const fade = Math.min(1, Math.max(0, (2.85 - away) / 0.5))
-  return {
-    transform: `translateX(${offset * 114}%) translateY(${bob}px) translateZ(${48 - depth * 168}px) rotateY(${offset * -18}deg)`,
-    zIndex: Math.round(50 - away * 10),
-    opacity: fade,
-    visibility: fade === 0 ? "hidden" : "visible",
-    face: { filter: `grayscale(${Math.min(1, away / 0.7)}) brightness(${1 - depth * 0.22})` },
+function ContactIcon({ label }) {
+  if (label === "Email") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    )
   }
-}
-
-export default function Example3d() {
-  const roomRef = useRef(null)
-  const hitsRef = useRef(null)
-  const motionRef = useRef(null)
-  const scrollingRef = useRef(false)
-  const progressRef = useRef(null)
-  const reduceRef = useRef(false)
-  const stepRef = useRef(null)
-  const location = useLocation()
-  const navigate = useNavigate()
-  const [reduce, setReduce] = useState(() =>
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  if (label === "Instagram") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" />
+      </svg>
+    )
+  }
+  if (label === "LinkedIn") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M8 11v6M8 8h.01M12 17v-3.5a2 2 0 0 1 4 0V17" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    )
+  }
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 3.5h7l5 5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M14 3.5V8h5.2M8.5 13h7M8.5 16.5h4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
   )
-  const [hot, setHot] = useState(null)
-  const [scrolling, setScrolling] = useState(false)
-  const [frame, setFrame] = useState(() => ({
-    progress: startIndex(location.state),
-    time: 0,
-  }))
+}
 
-  if (progressRef.current === null) progressRef.current = frame.progress
-  if (motionRef.current === null) {
-    motionRef.current = { value: frame.progress, velocity: 0, wheeledAt: 0, pauseUntil: 0 }
-  }
-  reduceRef.current = reduce
+function centerOf(scroller, frame) {
+  return frame.offsetLeft - (scroller.clientWidth - frame.offsetWidth) / 2
+}
 
-  const active = wrap(Math.round(frame.progress))
-
-  function step(direction) {
-    const motion = motionRef.current
-    motion.value += direction
-    motion.velocity = 0
-    motion.pauseUntil = performance.now() + READ_MS
-    progressRef.current = motion.value
-    setFrame((current) => ({ ...current, progress: motion.value }))
-  }
-
-  stepRef.current = step
-
-  useEffect(() => {
-    const index = startIndex(location.state)
-    if (!location.state?.slug) return
-    progressRef.current = index
-    motionRef.current.value = index
-    motionRef.current.velocity = 0
-    motionRef.current.pauseUntil = performance.now() + READ_MS
-    setFrame((current) => ({ ...current, progress: index }))
-  }, [location.state])
-
-  useEffect(() => {
-    document.title = `${site.name} · ${site.discipline}`
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const onChange = () => setReduce(media.matches)
-    media.addEventListener("change", onChange)
-
-    function onKey(event) {
-      if (event.key === "ArrowRight" || event.key === "ArrowDown") stepRef.current(1)
-      if (event.key === "ArrowLeft" || event.key === "ArrowUp") stepRef.current(-1)
-    }
-    window.addEventListener("keydown", onKey)
-
-    let raf = 0
-    let last = performance.now()
-
-    function tick(now) {
-      raf = requestAnimationFrame(tick)
-      if (media.matches) return
-      const dt = Math.min(0.05, (now - last) / 1000)
-      last = now
-      const motion = motionRef.current
-      const coasting = now - motion.wheeledAt > 50 && Math.abs(motion.velocity) > 0.02
-      if (coasting) {
-        motion.value += motion.velocity * dt
-        motion.velocity *= Math.exp(-COAST_DECAY * dt)
-        if (Math.abs(motion.velocity) < 0.02) {
-          motion.velocity = 0
-          if (scrollingRef.current) {
-            scrollingRef.current = false
-            setScrolling(false)
-          }
-        }
-      } else if (!scrollingRef.current && now >= motion.pauseUntil) {
-        motion.value += dt / CYCLE_SECONDS
-      }
-      if (Math.abs(motion.value) > COUNT * 8) {
-        motion.value -= Math.round(motion.value / COUNT) * COUNT
-      }
-      progressRef.current = motion.value
-      setFrame({ progress: motion.value, time: now / 1000 })
-      placeHits()
-    }
-
-    function placeHits() {
-      const room = roomRef.current
-      const hits = hitsRef.current
-      if (!room || !hits) return
-      const stage = room.getBoundingClientRect()
-      const locked = scrollingRef.current
-      hits.querySelectorAll(".slab-hit").forEach((hit) => {
-        const slab = room.querySelector(`.slab[data-slug="${hit.dataset.slug}"]`)
-        const face = slab?.querySelector(".slab-face")
-        if (!slab || !face) return
-        const rect = face.getBoundingClientRect()
-        const opacity = parseFloat(slab.style.opacity || "1")
-        const hidden = slab.style.visibility === "hidden" || opacity < 0.35 || rect.width < 8
-        const visibleLeft = Math.max(rect.left, stage.left)
-        const visibleRight = Math.min(rect.right, stage.right)
-        const roomTop = rect.top - stage.top
-        const lift = Math.min(140, Math.max(0, roomTop - 64))
-        hit.style.left = `${visibleLeft - stage.left}px`
-        hit.style.top = `${roomTop - lift}px`
-        hit.style.width = `${Math.max(0, visibleRight - visibleLeft)}px`
-        const tilt = (slab.style.transform.match(/rotateY\(([^)]+)\)/) || [])[1] || "0deg"
-        hit.style.height = `${rect.height + lift}px`
-        hit.style.setProperty("--face-h", `${rect.height}px`)
-        hit.style.setProperty("--tilt", tilt)
-        hit.style.zIndex = slab.classList.contains("is-hot") ? "90" : slab.style.zIndex || "1"
-        hit.style.visibility = hidden ? "hidden" : "visible"
-        hit.style.pointerEvents = locked || hidden ? "none" : "auto"
-      })
-    }
-
-    raf = requestAnimationFrame(tick)
-    return () => {
-      cancelAnimationFrame(raf)
-      media.removeEventListener("change", onChange)
-      window.removeEventListener("keydown", onKey)
-    }
+function MobileFrames({ start, onOpen }) {
+  const scrollerRef = useRef(null)
+  const framesRef = useRef([])
+  const [index, setIndex] = useState(start)
+  const [spot, setSpot] = useState(start + 1)
+  const [contactOpen, setContactOpen] = useState(false)
+  const loop = useMemo(() => {
+    const last = pieces.length - 1
+    return [
+      { item: pieces[last], real: last, key: "before" },
+      ...pieces.map((item, real) => ({ item, real, key: item.slug })),
+      { item: pieces[0], real: 0, key: "after" },
+    ]
   }, [])
 
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current
+    const frame = framesRef.current[start + 1]
+    if (!scroller || !frame) return
+    scroller.scrollLeft = centerOf(scroller, frame)
+  }, [start])
+
+  function closest() {
+    const scroller = scrollerRef.current
+    if (!scroller) return 1
+    const mid = scroller.scrollLeft + scroller.clientWidth / 2
+    let best = 1
+    let bestDist = Infinity
+    framesRef.current.forEach((frame, i) => {
+      if (!frame) return
+      const dist = Math.abs(frame.offsetLeft + frame.offsetWidth / 2 - mid)
+      if (dist < bestDist) {
+        bestDist = dist
+        best = i
+      }
+    })
+    return best
+  }
+
+  function readIndex() {
+    const spot = closest()
+    const real = loop[spot]?.real ?? 0
+    setSpot((prev) => (prev === spot ? prev : spot))
+    setIndex((prev) => (prev === real ? prev : real))
+  }
+
   useEffect(() => {
-    const room = roomRef.current
-    if (!room) return
-
-    function onWheel(event) {
-      event.preventDefault()
-      if (event.ctrlKey) return
-      let dy = event.deltaY
-      let dx = event.deltaX
-      if (event.deltaMode === 1) {
-        dy *= 40
-        dx *= 40
-      } else if (event.deltaMode === 2) {
-        dy *= window.innerHeight
-        dx *= window.innerHeight
-      }
-      const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy
-      if (delta === 0) return
-      const motion = motionRef.current
-      motion.value += delta * WHEEL_GAIN
-      const impulse = Math.max(-3.2, Math.min(3.2, delta * WHEEL_GAIN * 8))
-      motion.velocity = impulse
-      motion.wheeledAt = performance.now()
-      motion.pauseUntil = motion.wheeledAt + READ_MS
-      progressRef.current = motion.value
-      if (reduceRef.current) {
-        motion.velocity = 0
-        setFrame((current) => ({ ...current, progress: motion.value }))
-        return
-      }
-      if (!scrollingRef.current) {
-        scrollingRef.current = true
-        setScrolling(true)
-        setHot(null)
-      }
+    const scroller = scrollerRef.current
+    if (!scroller) return
+    const jump = () => {
+      const spot = closest()
+      const last = loop.length - 1
+      const realSpot = spot === 0 ? last - 1 : spot === last ? 1 : spot
+      if (realSpot === spot) return
+      const frame = framesRef.current[realSpot]
+      if (!frame) return
+      scroller.scrollLeft = centerOf(scroller, frame)
     }
+    scroller.addEventListener("scrollend", jump)
+    return () => scroller.removeEventListener("scrollend", jump)
+  }, [loop])
 
-    room.addEventListener("wheel", onWheel, { passive: false })
-    return () => room.removeEventListener("wheel", onWheel)
-  }, [])
+  function focusFrame(real) {
+    const scroller = scrollerRef.current
+    const frame = framesRef.current[real + 1]
+    if (!scroller || !frame) return
+    scroller.scrollTo({ left: centerOf(scroller, frame), behavior: "smooth" })
+  }
 
   return (
-    <div className={reduce ? "room" : scrolling ? "room is-loop is-scrolling" : "room is-loop"} ref={roomRef}>
-      <header className="room-bar">
-        <Link to="/" className="brand">
-          <span className="brand-name">{site.name}</span>
-          <span className="brand-role">{site.discipline}</span>
-        </Link>
-        <span className="count">
-          {pad(active + 1)} / {pad(COUNT)}
-        </span>
-      </header>
-
-      <div className="room-stage">
-        <div
-          className="room-world"
-          style={{ transform: "rotateX(10deg)" }}
-        >
-          {pieces.map((item, index) => {
-            const offset = offsetOf(index, frame.progress)
-            const place = pose(offset, frame.time, index, reduce)
-            const front = Math.abs(offset) < 0.45
-            const hovered = hot === item.slug
-            return (
-              <div
-                key={item.slug}
-                data-slug={item.slug}
-                className={hovered ? "slab is-front is-hot" : front ? "slab is-front" : "slab"}
-                style={{
-                  transform: place.transform,
-                  zIndex: place.zIndex + (hovered ? 40 : 0),
-                  opacity: place.opacity,
-                  visibility: place.visibility,
-                }}
-                aria-hidden="true"
-              >
-                <span
-                  className="slab-face"
-                  style={hovered ? { filter: "grayscale(0) brightness(1.05)" } : place.face}
-                >
-                  <img src={item.image} alt="" />
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="room-hits" ref={hitsRef}>
-        {pieces.map((item) => (
+    <div className="phone-gallery">
+      <div className="phone-reel" ref={scrollerRef} onScroll={readIndex}>
+        {loop.map((entry, i) => (
           <button
-            key={item.slug}
+            key={entry.key}
             type="button"
-            className={hot === item.slug ? "slab-hit is-hot" : "slab-hit"}
-            data-slug={item.slug}
-            aria-label={item.title}
-            onMouseEnter={() => setHot(item.slug)}
-            onMouseLeave={() => setHot((current) => (current === item.slug ? null : current))}
-            onClick={() => navigate(`/example/${item.slug}`)}
+            ref={(el) => {
+              framesRef.current[i] = el
+            }}
+            className={i === spot ? "phone-frame is-on" : "phone-frame"}
+            aria-label={entry.item.title}
+            aria-hidden={entry.key === "before" || entry.key === "after" ? true : undefined}
+            tabIndex={entry.key === "before" || entry.key === "after" ? -1 : undefined}
+            onClick={() => {
+              if (entry.real === index && entry.key !== "before" && entry.key !== "after") onOpen(entry.real)
+              else focusFrame(entry.real)
+            }}
           >
-            <span className="slab-label">
-              <strong>{item.title}</strong>
+            <img src={entry.item.image} alt="" draggable={false} />
+            <span className="phone-shade" aria-hidden="true" />
+            <span className="phone-caption">
+              <strong>{entry.item.title}</strong>
               <span>
-                {item.kind}
-                <span aria-hidden="true"> · </span>
-                {item.year}
+                {entry.item.kind} · {entry.item.year}
               </span>
             </span>
           </button>
         ))}
       </div>
+      <div className="phone-dock">
+        <div className={contactOpen ? "phone-sheet is-open" : "phone-sheet"}>
+          <nav className="phone-icons" aria-label="Contact">
+            {contact.map((item) =>
+              item.href ? (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  aria-label={item.label}
+                  {...(item.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                >
+                  <ContactIcon label={item.label} />
+                </a>
+              ) : (
+                <span key={item.label} aria-label={item.label} role="img">
+                  <ContactIcon label={item.label} />
+                </span>
+              ),
+            )}
+          </nav>
+        </div>
+        <button
+          type="button"
+          className="phone-contact"
+          aria-expanded={contactOpen}
+          onClick={() => setContactOpen((open) => !open)}
+        >
+          Contact
+        </button>
+      </div>
+    </div>
+  )
+}
 
-      <p className="room-hint">
+export default function Example3d() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const phone = usePhone()
+  const start = Math.max(
+    0,
+    pieces.findIndex((item) => item.slug === location.state?.slug),
+  )
+  const items = useMemo(
+    () =>
+      pieces.map((item) => ({
+        src: item.image,
+        alt: item.title,
+        title: item.title,
+        meta: `${item.kind} · ${item.year}`,
+      })),
+    [],
+  )
+
+  return (
+    <div className="arc-page">
+      <KineticGrid />
+      <header className="room-bar">
+        <Link to="/" className="brand">
+          <span className="brand-name">{site.name}</span>
+          <span className="brand-role">{site.discipline}</span>
+        </Link>
+      </header>
+
+      {phone ? (
+        <MobileFrames start={start} onOpen={(next) => navigate(`/example/${pieces[next].slug}`)} />
+      ) : (
+        <ArcCardCarousel
+          className="arc-home"
+          items={items}
+          ariaLabel="Selected work"
+          height="100svh"
+          side="right"
+          scale={1.55 * 1.3}
+          initialIndex={start}
+          onOpen={(next) => navigate(`/example/${pieces[next].slug}`)}
+        />
+      )}
+
+      <p className={phone ? "arc-hint is-phone" : "arc-hint"}>
         <span className="room-hint-arrow" aria-hidden="true">
-          ←
+          ↑
         </span>
         Scroll
         <span className="room-hint-arrow" aria-hidden="true">
-          →
+          ↓
         </span>
       </p>
 
-      <footer className="room-caption">
+      <footer className={phone ? "room-caption is-phone" : "room-caption"}>
         <nav className="room-contact" aria-label="Contact">
           <p className="room-contact-title">Contact</p>
           {contact.map((item) =>
@@ -311,8 +262,6 @@ export default function Example3d() {
           )}
         </nav>
       </footer>
-
-      <div className="room-vignette" aria-hidden="true" />
     </div>
   )
 }
