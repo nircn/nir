@@ -145,7 +145,11 @@ function MobileFrames({ start, onOpen }) {
               else focusFrame(entry.real)
             }}
           >
-            <img src={entry.item.image} alt="" draggable={false} />
+            {entry.item.thumb ? (
+              <video src={entry.item.thumb} muted loop autoPlay playsInline />
+            ) : (
+              <img src={entry.item.image} alt="" draggable={false} />
+            )}
             <span className="phone-shade" aria-hidden="true" />
             <span className="phone-caption">
               <strong>{entry.item.title}</strong>
@@ -165,7 +169,7 @@ function MobileFrames({ start, onOpen }) {
                   key={item.label}
                   href={item.href}
                   aria-label={item.label}
-                  {...(item.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                  {...(item.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noreferrer" })}
                 >
                   <ContactIcon label={item.label} />
                 </a>
@@ -201,7 +205,7 @@ export default function Example3d() {
   const items = useMemo(
     () =>
       pieces.map((item) => ({
-        src: item.image,
+        src: item.thumb || item.image,
         alt: item.title,
         title: item.title,
         meta: `${item.kind} · ${item.year}`,
@@ -213,10 +217,17 @@ export default function Example3d() {
     <div className="arc-page">
       <KineticGrid />
       <header className="room-bar">
-        <Link to="/" className="brand">
-          <span className="brand-name">{site.name}</span>
-          <span className="brand-role">{site.discipline}</span>
-        </Link>
+        <div className="brand-lockup">
+          <Link to="/" className="brand">
+            <span className="brand-name">{site.name}</span>
+            <span className="brand-role">{site.discipline}</span>
+          </Link>
+          <div className="brand-about">
+            {site.about.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        </div>
       </header>
 
       {phone ? (
@@ -252,7 +263,7 @@ export default function Example3d() {
               <a
                 key={item.label}
                 href={item.href}
-                {...(item.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                {...(item.href.startsWith("mailto:") ? {} : { target: "_blank", rel: "noreferrer" })}
               >
                 {item.label}
               </a>

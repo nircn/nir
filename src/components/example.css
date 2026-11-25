@@ -430,6 +430,32 @@
   background: transparent;
 }
 
+.brand-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: min(340px, 36vw);
+}
+
+.brand-about {
+  margin-top: 18px;
+}
+
+.brand-about p {
+  margin: 0 0 10px;
+  font-family: var(--helvetica);
+  font-weight: 300;
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: #f3efe6;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.72);
+}
+
+.brand-about p:last-child {
+  margin-bottom: 0;
+}
+
 .arc-page .acc-title,
 .arc-page .acc-meta,
 .arc-page .acc-num {
@@ -506,7 +532,8 @@
   cursor: pointer;
 }
 
-.phone-frame img {
+.phone-frame img,
+.phone-frame video {
   display: block;
   width: 100%;
   height: 100%;
@@ -515,7 +542,8 @@
   pointer-events: none;
 }
 
-.phone-frame.is-on img {
+.phone-frame.is-on img,
+.phone-frame.is-on video {
   filter: none;
 }
 
@@ -658,6 +686,10 @@
   .arc-page .brand-role {
     font-size: 0.62rem;
     letter-spacing: 0.28em;
+  }
+
+  .arc-page .brand-about {
+    display: none;
   }
 }
 

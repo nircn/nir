@@ -47,8 +47,12 @@ export default function ExampleProject() {
           </dl>
         </header>
 
-        <div className="hero">
-          <img src={project.image} alt="" />
+        <div className={project.wide ? "hero hero-film" : "hero"}>
+          {project.video ? (
+            <video src={project.video} controls playsInline loop={Boolean(project.loop)} muted autoPlay />
+          ) : (
+            <img src={project.image} alt="" />
+          )}
         </div>
 
         <ol className="flow">
@@ -58,6 +62,15 @@ export default function ExampleProject() {
               <div className="step">
                 <h2>{item.label}</h2>
                 <p>{item.text}</p>
+                {item.video ? (
+                  <div className={item.portrait ? "flow-film is-portrait" : "flow-film"}>
+                    <video src={item.video} controls playsInline preload="metadata" />
+                  </div>
+                ) : item.image ? (
+                  <figure className={item.portrait ? "flow-still is-portrait" : "flow-still"}>
+                    <img src={item.image} alt="" />
+                  </figure>
+                ) : null}
               </div>
             </li>
           ))}

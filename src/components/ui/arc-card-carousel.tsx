@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { createPortal } from "react-dom"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 
@@ -123,16 +124,21 @@ export function scrollFor(i: number, steps: number, start: number, end: number):
 const CSS =
   ".acc-track{position:relative;background:var(--color-background)}" +
   ".acc-stage{position:sticky;top:0;overflow:hidden}" +
-  ".acc-card{position:absolute;left:0;top:0;overflow:hidden;will-change:transform;cursor:pointer;" +
+  ".acc-card{position:absolute;left:0;top:0;overflow:hidden;will-change:transform;cursor:none;" +
   "box-shadow:0 1px 2px rgba(0,0,0,.08),0 14px 34px -10px rgba(0,0,0,.38);background:var(--color-border)}" +
-  ".acc-card>img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;" +
+  ".acc-card>img,.acc-card>video{display:block;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;" +
   "filter:grayscale(var(--shade,1));transition:filter .4s ease}" +
-  ".acc-card:hover>img,.acc-card:focus-visible>img{filter:grayscale(var(--shade,1)) blur(9px)}" +
-  ".acc-view{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;" +
+  ".acc-card:hover>img,.acc-card:focus-visible>img,.acc-card:hover>video,.acc-card:focus-visible>video{filter:grayscale(var(--shade,1)) blur(9px)}" +
+  ".acc-card::after{content:\"\";position:absolute;inset:0;background:#ff2d2d;opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:1}" +
+  ".acc-card:hover::after,.acc-card:focus-visible::after{opacity:.55}" +
+  ".acc-view{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;" +
   "color:var(--color-foreground,#f3efe6);font-family:var(--helvetica,sans-serif);font-weight:500;" +
-  "font-size:13px;letter-spacing:.18em;text-transform:uppercase;opacity:0;pointer-events:none;" +
+  "font-size:56px;letter-spacing:.12em;text-transform:uppercase;opacity:0;pointer-events:none;" +
   "transform:rotate(calc(var(--rot,0deg) * -1));transition:opacity .35s ease}" +
-  ".acc-card:hover .acc-view,.acc-card:focus-visible .acc-view{opacity:1}" +
+  ".acc-card:focus-visible .acc-view{opacity:1}" +
+  ".acc-cursor{position:fixed;z-index:1000;margin:0;left:0;top:0;opacity:0;pointer-events:none;white-space:nowrap;" +
+  "color:#f3efe6;font-family:var(--helvetica,sans-serif);font-weight:500;font-size:56px;letter-spacing:.12em;" +
+  "text-transform:uppercase;transform:translate(-50%,-50%);text-shadow:0 2px 18px rgba(0,0,0,.45)}" +
   ".acc-card:focus-visible{outline:2px solid var(--color-primary);outline-offset:3px}" +
   ".acc-cap{position:absolute;right:6vw;transform:translateY(-50%);color:var(--color-foreground);pointer-events:none}" +
   ".acc-num{font-size:13px;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--color-muted-foreground);margin:0 0 18px}" +
@@ -172,6 +178,7 @@ export default function ArcCardCarousel({
   const capRef = React.useRef(null as HTMLDivElement | null)
   const countRef = React.useRef(null as HTMLParagraphElement | null)
   const cardRefs = React.useRef([] as (HTMLDivElement | null)[])
+  const cursorRef = React.useRef(null as HTMLDivElement | null)
   const pos = React.useRef({ v: 0 })
   const st = React.useRef(null as ScrollTrigger | null)
   const geo = React.useRef(geometry(1, 1, scale))
@@ -356,6 +363,24 @@ export default function ArcCardCarousel({
     else bringFlat(i)
   }
 
+  const placeCursor = (e: React.MouseEvent) => {
+    const el = cursorRef.current
+    if (!el) return
+    const node = e.target instanceof Element ? e.target.closest(".acc-card") : null
+    if (!node) {
+      el.style.opacity = "0"
+      return
+    }
+    el.style.opacity = "1"
+    el.style.left = e.clientX + "px"
+    el.style.top = e.clientY + "px"
+  }
+
+  const hideCursor = () => {
+    const el = cursorRef.current
+    if (el) el.style.opacity = "0"
+  }
+
   const current = items[index]
   return (
     <div
@@ -367,7 +392,14 @@ export default function ArcCardCarousel({
       aria-label={ariaLabel}
     >
       <style>{CSS}</style>
-      <div ref={stageRef} className="acc-stage" style={{ height }}>
+      <div
+        ref={stageRef}
+        className="acc-stage"
+        style={{ height }}
+        onMouseMove={placeCursor}
+        onMouseOver={placeCursor}
+        onMouseLeave={hideCursor}
+      >
         {cards.map((it, i) => (
           <div
             key={i}
@@ -388,7 +420,11 @@ export default function ArcCardCarousel({
               }
             }}
           >
-            <img src={it.src} alt={it.alt ?? ""} draggable={false} decoding="async" />
+            {/\.mp4(?:$|\?)/i.test(it.src) ? (
+              <video src={it.src} muted loop autoPlay playsInline />
+            ) : (
+              <img src={it.src} alt={it.alt ?? ""} draggable={false} decoding="async" />
+            )}
             <span className="acc-view">View project</span>
           </div>
         ))}
@@ -408,6 +444,13 @@ export default function ArcCardCarousel({
           {count ? "Card " + (index + 1) + " of " + count + (current?.title ? ": " + current.title : "") : ""}
         </p>
       </div>
+      {typeof document !== "undefined" &&
+        createPortal(
+          <p ref={cursorRef} className="acc-cursor" aria-hidden="true">
+            View project
+          </p>,
+          document.body,
+        )}
     </div>
   )
 }

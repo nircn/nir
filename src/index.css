@@ -98,15 +98,14 @@ a {
 
 .brand-name,
 .brand-role {
-  text-align: justify;
-  text-align-last: justify;
+  text-align: left;
 }
 
 .brand-name {
   font-family: var(--helvetica);
   font-style: normal;
   font-weight: 500;
-  font-size: 3rem;
+  font-size: 4.15rem;
   letter-spacing: -0.03em;
   line-height: 1;
 }
@@ -477,13 +476,41 @@ a {
   object-fit: cover;
 }
 
-.hero > img {
+.flow-still.is-portrait {
+  max-width: min(420px, 100%);
+}
+
+.flow-still.is-portrait img {
+  height: auto;
+  object-fit: contain;
+}
+
+.hero > img,
+.hero > video {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.hero.hero-film {
+  aspect-ratio: 1920 / 810;
+}
+
+.hero.hero-film > video {
+  object-fit: contain;
+  background: #070707;
+}
+
+.flow-film.is-portrait {
+  aspect-ratio: 9 / 16;
+  max-width: min(420px, 100%);
+}
+
+.flow-film video {
+  object-fit: contain;
 }
 
 .facts {
