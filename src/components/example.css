@@ -480,6 +480,28 @@
   color: #d8d3c8;
 }
 
+.acc-scroll {
+  position: absolute;
+  top: calc(100% + 18px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  transform: translateX(-50%);
+  font-family: var(--helvetica);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.acc-scroll-arrow {
+  font-size: 0.95rem;
+  letter-spacing: 0;
+}
+
 .arc-page .acc-meta,
 .arc-page .acc-num {
   font-weight: 300;

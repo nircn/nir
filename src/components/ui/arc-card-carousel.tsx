@@ -87,8 +87,7 @@ export function wrapIndex(i: number, n: number): number {
  */
 export function geometry(w: number, h: number, scale = 1) {
   const u = Math.min(h, w / 0.47) * scale
-  const cardW = 0.3 * u
-  return { cardW, cardH: cardW / 1.65, radius: 0.71 * u, hubX: 0.284 * u - 0.71 * u, hubY: 0.475 * h }
+  return { cardW: 830, cardH: 500, radius: 0.71 * u, hubX: 0.284 * u - 0.71 * u, hubY: 0.475 * h }
 }
 
 /**
@@ -284,42 +283,83 @@ export default function ArcCardCarousel({
 
   React.useLayoutEffect(placeCaption, [showCaption, placeCaption])
 
-  // The page scroll rolls the wheel; letting go settles on the nearest card.
-  // The wheel chases the scroll with a little lag, like a scrub.
+  // The wheel position is free to run past either end. The page scroll is only
+  // a mirror of it, folded back into the track, so the document never hits a stop.
   const steps = spans(count, loop)
   React.useEffect(() => {
     const track = trackRef.current
     if (!track || count < 2) return
-    let laps = 0
     let target = 0
+    let virtual = 0
+    let snapTween: gsap.core.Tween | null = null
+    let snapCall: gsap.core.Tween | null = null
+    const hold = { v: 0 }
     const trigger = ScrollTrigger.create({
       trigger: track,
       start: "top top",
       end: "bottom bottom",
-      snap: reduced ? undefined : { snapTo: 1 / steps, duration: { min: 0.5, max: 1.4 }, delay: 0.12, ease: "power2.inOut" },
       onUpdate: (self) => {
-        // Looping: the bottom of the section looks like its top, so jump there unseen.
-        if (loop && self.progress >= 1 && self.direction > 0) {
-          laps += 1
-          self.scroll(self.start + 1)
-          return
-        }
-        target = positionAt(self.progress, laps, steps)
+        const incoming = self.progress * steps
+        const turns = Math.round((virtual - incoming) / steps)
+        const unwrapped = incoming + turns * steps
+        if (Math.abs(unwrapped - virtual) < 0.04) return
+        snapTween?.kill()
+        snapCall?.pause()
+        virtual = unwrapped
+        target = virtual
       },
     })
-    // At the very top there is no scroll left to fire onUpdate, so a wheel up wraps.
-    const onWheel = (e: WheelEvent) => {
-      if (!loop || e.deltaY >= 0 || trigger.scroll() > trigger.start + 1) return
-      const r = track.getBoundingClientRect()
-      if (r.top > 1 || r.bottom < window.innerHeight - 1) return
-      laps -= 1
-      trigger.scroll(trigger.end - 1)
+    const writeScroll = (v: number) => {
+      const span = trigger.end - trigger.start
+      if (!(span > 0)) return
+      const mod = ((v % steps) + steps) % steps
+      const y = trigger.start + (mod / steps) * span
+      trigger.scroll(Math.min(trigger.end - 1, Math.max(trigger.start + 1, y)))
     }
-    window.addEventListener("wheel", onWheel, { passive: true })
-    const startAt = wrapIndex(initialRef.current, count)
-    if (startAt > 0) trigger.scroll(scrollFor(startAt, steps, trigger.start, trigger.end))
-    target = positionAt(trigger.progress, 0, steps)
-    pos.current.v = target
+    const settle = () => {
+      const dest = Math.round(virtual)
+      if (Math.abs(dest - virtual) < 0.001) return
+      if (reduced) {
+        virtual = dest
+        target = virtual
+        writeScroll(virtual)
+        return
+      }
+      hold.v = virtual
+      snapTween?.kill()
+      snapTween = gsap.to(hold, {
+        v: dest,
+        duration: gsap.utils.clamp(0.5, 1.4, Math.abs(dest - virtual) * 0.7),
+        ease: "power2.inOut",
+        onUpdate: () => {
+          virtual = hold.v
+          target = virtual
+          writeScroll(virtual)
+        },
+      })
+    }
+    snapCall = gsap.delayedCall(0.12, settle).pause()
+    const onWheel = (e: WheelEvent) => {
+      if (!loop) return
+      const span = trigger.end - trigger.start
+      const px = span / steps
+      if (!(px > 0)) return
+      e.preventDefault()
+      let delta = e.deltaY
+      if (e.deltaMode === 1) delta *= 16
+      else if (e.deltaMode === 2) delta *= window.innerHeight
+      snapTween?.kill()
+      virtual += delta / px
+      target = virtual
+      writeScroll(virtual)
+      if (reduced) settle()
+      else snapCall?.restart(true)
+    }
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true })
+    virtual = wrapIndex(initialRef.current, count)
+    target = virtual
+    pos.current.v = virtual
+    writeScroll(virtual)
     const tick = (_t: number, dt: number) => {
       const p = pos.current.v
       const next = reduced ? target : p + (target - p) * (1 - Math.exp(-dt / 110))
@@ -332,7 +372,9 @@ export default function ArcCardCarousel({
     render()
     return () => {
       gsap.ticker.remove(tick)
-      window.removeEventListener("wheel", onWheel)
+      snapCall?.kill()
+      snapTween?.kill()
+      window.removeEventListener("wheel", onWheel, { capture: true })
       trigger.kill()
       st.current = null
     }
@@ -430,6 +472,15 @@ export default function ArcCardCarousel({
         ))}
         <p ref={countRef} className="acc-count">
           {index + 1}/{count}
+          <span className="acc-scroll">
+            <span className="acc-scroll-arrow" aria-hidden="true">
+              ↑
+            </span>
+            Scroll
+            <span className="acc-scroll-arrow" aria-hidden="true">
+              ↓
+            </span>
+          </span>
         </p>
         {showCaption && current && (
           <div ref={capRef} className="acc-cap" data-narrow={narrow ? "" : undefined} style={{ zIndex: n * 20 }}>

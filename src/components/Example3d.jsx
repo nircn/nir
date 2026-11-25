@@ -245,16 +245,6 @@ export default function Example3d() {
         />
       )}
 
-      <p className={phone ? "arc-hint is-phone" : "arc-hint"}>
-        <span className="room-hint-arrow" aria-hidden="true">
-          ↑
-        </span>
-        Scroll
-        <span className="room-hint-arrow" aria-hidden="true">
-          ↓
-        </span>
-      </p>
-
       <footer className={phone ? "room-caption is-phone" : "room-caption"}>
         <nav className="room-contact" aria-label="Contact">
           <p className="room-contact-title">Contact</p>
