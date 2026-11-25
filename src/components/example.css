@@ -519,8 +519,8 @@
 }
 
 .acc-scroll svg {
-  width: 72px;
-  height: 120px;
+  width: auto;
+  height: 75px;
   display: block;
 }
 
@@ -530,7 +530,7 @@
 
 @keyframes acc-scroll-wheel {
   0% { transform: translateY(0); opacity: 1; }
-  70% { transform: translateY(28px); opacity: 0; }
+  70% { transform: translateY(17px); opacity: 0; }
   71% { transform: translateY(0); opacity: 0; }
   100% { opacity: 1; }
 }
