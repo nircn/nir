@@ -87,7 +87,7 @@ export function wrapIndex(i: number, n: number): number {
  */
 export function geometry(w: number, h: number, scale = 1) {
   const u = Math.min(h, w / 0.47) * scale
-  return { cardW: 830, cardH: 500, radius: 0.71 * u, hubX: 0.284 * u - 0.71 * u, hubY: 0.475 * h }
+  return { cardW: 850, cardH: 500, radius: 0.71 * u, hubX: 0.284 * u - 0.71 * u, hubY: 0.475 * h }
 }
 
 /**
@@ -200,7 +200,8 @@ export default function ArcCardCarousel({
     const gap = Math.max(24, 0.06 * el.clientHeight)
     const flatCenter = g.hubX + g.radius
     const onRight = sideRef.current === "right"
-    const centerX = onRight ? el.clientWidth - flatCenter : flatCenter
+    const naturalX = onRight ? el.clientWidth - flatCenter : flatCenter
+    const centerX = onRight ? el.clientWidth * 0.61 : naturalX
     const cap = capRef.current
     if (cap) {
       cap.style.top = g.hubY + "px"
@@ -219,8 +220,9 @@ export default function ArcCardCarousel({
     const num = countRef.current
     if (num) {
       const cardRight = centerX + g.cardW / 2
+      const countGap = Math.max(28, el.clientWidth * 0.04)
       num.style.top = g.hubY + "px"
-      num.style.left = cardRight + 178 + "px"
+      num.style.left = Math.min(cardRight + countGap, el.clientWidth - num.offsetWidth - 24) + "px"
     }
   }, [])
 
@@ -235,7 +237,9 @@ export default function ArcCardCarousel({
       if (!el) continue
       const d = offsetOf(i, p, n)
       const posed = place(d, step, g)
-      const c = right ? { x: width - posed.x, y: posed.y, rot: -posed.rot } : posed
+      const naturalX = right ? width - (g.hubX + g.radius) : g.hubX + g.radius
+      const shift = right ? width * 0.61 - naturalX : 0
+      const c = right ? { x: width - posed.x + shift, y: posed.y, rot: -posed.rot } : posed
       el.style.transform =
         "translate3d(" + (c.x - g.cardW / 2).toFixed(2) + "px," + (c.y - g.cardH / 2).toFixed(2) + "px,0) rotate(" + c.rot.toFixed(3) + "deg)"
       el.style.setProperty("--shade", Math.min(1, Math.abs(d) / 0.45).toFixed(3))
@@ -272,7 +276,7 @@ export default function ArcCardCarousel({
         c.style.height = g.cardH + "px"
       }
       placeCaption()
-      setNarrow(el.clientWidth < 0.9 * el.clientHeight || el.clientWidth < 640)
+      setNarrow(el.clientWidth < 860)
       render()
     }
     apply()
