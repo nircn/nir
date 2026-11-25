@@ -509,24 +509,36 @@
 
 .acc-scroll {
   position: absolute;
-  top: calc(100% + 18px);
-  left: 50%;
+  top: 50%;
+  right: 36px;
+  z-index: 400;
   display: flex;
-  align-items: center;
-  gap: 18px;
-  transform: translateX(-50%);
-  font-family: var(--helvetica);
-  font-size: 1.2vh;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  transform: translateY(-50%);
   color: var(--muted);
-  white-space: nowrap;
+  pointer-events: none;
 }
 
-.acc-scroll-arrow {
-  font-size: 0.95rem;
-  letter-spacing: 0;
+.acc-scroll svg {
+  width: 72px;
+  height: 120px;
+  display: block;
+}
+
+.acc-scroll-wheel {
+  animation: acc-scroll-wheel 1.4s ease-in-out infinite;
+}
+
+@keyframes acc-scroll-wheel {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(28px); opacity: 0; }
+  71% { transform: translateY(0); opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acc-scroll-wheel {
+    animation: none;
+  }
 }
 
 .arc-page .acc-meta,

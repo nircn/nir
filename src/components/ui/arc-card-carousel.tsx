@@ -222,7 +222,7 @@ export default function ArcCardCarousel({
       const cardRight = centerX + g.cardW / 2
       const countGap = Math.max(28, el.clientWidth * 0.04)
       num.style.top = g.hubY + "px"
-      num.style.left = Math.min(cardRight + countGap, el.clientWidth - num.offsetWidth - 24) + "px"
+      num.style.left = Math.min(cardRight + countGap, el.clientWidth - num.offsetWidth - 130) + "px"
     }
   }, [])
 
@@ -476,16 +476,13 @@ export default function ArcCardCarousel({
         ))}
         <p ref={countRef} className="acc-count">
           {index + 1}/{count}
-          <span className="acc-scroll">
-            <span className="acc-scroll-arrow" aria-hidden="true">
-              ↑
-            </span>
-            Scroll
-            <span className="acc-scroll-arrow" aria-hidden="true">
-              ↓
-            </span>
-          </span>
         </p>
+        <span className="acc-scroll" aria-label="Scroll">
+          <svg viewBox="0 0 24 40" aria-hidden="true">
+            <rect x="1.75" y="1.75" width="20.5" height="36.5" rx="10.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <line className="acc-scroll-wheel" x1="12" y1="8" x2="12" y2="14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </span>
         {showCaption && current && (
           <div ref={capRef} className="acc-cap" data-narrow={narrow ? "" : undefined} style={{ zIndex: n * 20 }}>
             <p className="acc-num">
