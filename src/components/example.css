@@ -438,11 +438,11 @@
 }
 
 .arc-page .brand-lockup {
-  max-width: 28vh;
+  max-width: min(340px, 36vw);
 }
 
-.arc-page .brand-name {
-  font-size: 5.2vh;
+.arc-page .brand {
+  font-size: 3.4rem;
 }
 
 .arc-page .brand-role {
@@ -509,7 +509,7 @@
 
 .acc-scroll {
   position: absolute;
-  top: 50%;
+  top: 47.5%;
   right: 36px;
   z-index: 400;
   display: flex;
@@ -591,6 +591,12 @@
   scroll-snap-align: center;
   background: #6d6d6d;
   cursor: pointer;
+  transform: scale(0.9);
+  transition: transform 0.6s ease-in-out;
+}
+
+.phone-frame.is-on {
+  transform: scale(1);
 }
 
 .phone-frame img,
@@ -663,12 +669,15 @@
 }
 
 .phone-dock {
-  position: relative;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(22px, env(safe-area-inset-bottom));
   z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 28px;
+  margin-top: 0;
 }
 
 .phone-sheet {
@@ -740,8 +749,8 @@
     overflow: hidden;
   }
 
-  .arc-page .brand-name {
-    font-size: calc(1.15rem - 3px);
+  .arc-page .brand {
+    font-size: calc(2.2rem - 3px);
   }
 
   .arc-page .brand-role {

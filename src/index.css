@@ -94,6 +94,19 @@ a {
   align-items: stretch;
   width: max-content;
   gap: 5px;
+  color: #fff;
+  font-size: 4.15rem;
+}
+
+.brand-mark {
+  display: block;
+  width: 4.709em;
+  height: auto;
+  overflow: visible;
+}
+
+.brand-mark text {
+  fill: currentColor;
 }
 
 .brand-name,
@@ -377,8 +390,33 @@ a {
   letter-spacing: -0.035em;
 }
 
+@media (min-width: 761px) {
+  .project-head h1 {
+    margin-left: -0.056em;
+  }
+}
+
 .project-head .meta {
   margin-top: 18px;
+}
+
+.project-year,
+.project-kind {
+  margin: 0;
+  font-family: var(--helvetica);
+  font-weight: 300;
+  font-size: 1.23rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.project-year {
+  margin-top: 22px;
+}
+
+.project-kind {
+  margin-top: 8px;
 }
 
 .lede {
@@ -518,6 +556,7 @@ a {
 .hero.hero-portrait {
   aspect-ratio: 9 / 16;
   width: min(480px, 100%);
+  margin-inline: auto;
 }
 
 .hero.hero-portrait > video {
@@ -592,6 +631,111 @@ a {
 
 .flow-bento-grid .flow-film {
   aspect-ratio: 1;
+}
+
+.flow-bento-grid.is-portrait {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.flow-bento-grid.is-portrait .flow-film {
+  aspect-ratio: 9 / 16;
+}
+
+.flow-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 2.4fr) minmax(0, 0.78fr);
+  grid-template-areas: "left film right";
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  margin-top: 48px;
+}
+
+.flow-stage .hero {
+  width: 100%;
+  margin: 0;
+}
+
+.flow-stage.is-portrait {
+  aspect-ratio: 16 / 9;
+  gap: 10px;
+  align-items: stretch;
+  grid-template-columns: 1fr calc(100% * 81 / 256) 1fr;
+}
+
+.flow-stage.is-portrait > * {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.flow-stage.is-portrait .flow-stage-col {
+  gap: 10px;
+  height: 100%;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+.flow-stage.is-portrait .flow-stage-col .flow-film {
+  position: relative;
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.flow-stage.is-portrait .flow-stage-col .flow-film img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.flow-stage.is-portrait .flow-stage-film {
+  height: 100%;
+}
+
+.flow-stage.is-portrait .hero.hero-portrait,
+.flow-stage.is-portrait .flow-stage-film .hero {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  margin: 0;
+}
+
+.flow-stage-col {
+  display: grid;
+  gap: 16px;
+}
+
+.flow-stage-col.is-left {
+  grid-area: left;
+}
+
+.flow-stage-col.is-right {
+  grid-area: right;
+}
+
+.flow-stage-film {
+  grid-area: film;
+}
+
+.flow-stage .frame-open {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+
+.flow-stage-col .flow-film {
+  aspect-ratio: 9 / 16;
+  height: auto;
+}
+
+.flow-stage-film .flow-film {
+  aspect-ratio: 16 / 9;
+  height: auto;
 }
 
 .flow-bento-single .flow-film {
@@ -776,6 +920,76 @@ a {
 }
 
 @media (max-width: 760px) {
+  .project-page .header {
+    display: none;
+  }
+
+  .sheet-close {
+    left: var(--pad);
+    top: 16px;
+    width: 44px;
+    height: 44px;
+    place-items: center start;
+  }
+
+  .project {
+    padding: 76px var(--pad) 72px;
+  }
+
+  .project-head h1 {
+    font-size: clamp(2.5rem, 12vw, 3.25rem);
+    line-height: 0.95;
+  }
+
+  .project-year {
+    margin-top: 16px;
+  }
+
+  .project-kind {
+    margin-top: 6px;
+  }
+
+  .lede {
+    margin-top: 20px;
+  }
+
+  .hero {
+    margin-top: 28px;
+  }
+
+  .shot-box {
+    margin-top: 28px;
+    padding: 20px 0 0;
+    border-width: 1px 0 0;
+  }
+
+  .flow-stage,
+  .flow-stage.is-portrait {
+    aspect-ratio: auto;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "film film"
+      "left right";
+    align-items: start;
+    margin-top: 28px;
+  }
+
+  .flow-stage.is-portrait .flow-stage-col {
+    height: auto;
+    grid-template-rows: none;
+  }
+
+  .flow-stage.is-portrait .flow-stage-col .flow-film,
+  .flow-stage.is-portrait .flow-stage-film .hero,
+  .flow-stage.is-portrait .hero.hero-portrait {
+    aspect-ratio: 9 / 16;
+    height: auto;
+  }
+
+  .flow-bento-grid.is-portrait {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .flow-grid,
   .flow-grid.is-gallery,
   .flow-bento {
@@ -1088,10 +1302,6 @@ a {
 
   .end-link {
     margin-left: 0;
-  }
-
-  .project {
-    padding-top: calc(var(--pad) + 84px);
   }
 }
 

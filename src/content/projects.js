@@ -36,7 +36,7 @@ export const exampleProjects = [
   {
     slug: "kinetic-rush",
     title: "Kinetic Rush",
-    kind: "Challenge",
+    kind: "Community challenge",
     year: "2024",
     image: asset("refs/one.jpg"),
     thumb: asset("videos/kinetic-rush-thumb.mp4"),
@@ -118,10 +118,16 @@ export const exampleProjects = [
     contains: [
       {
         gallery: true,
-        blocks: [
-          { wide: true, images: [{ video: asset("videos/fbm-workflow.mp4") }] },
-        ],
+        blocks: [{ wide: true, images: [{ video: asset("videos/fbm-workflow.mp4"), full: true }] }],
       },
+    ],
+    frames: [
+      { image: asset("stills/fbm-01.jpg") },
+      { image: asset("stills/fbm-02.jpg") },
+      { image: asset("stills/fbm-03.jpg") },
+      { image: asset("stills/fbm-04.jpg") },
+      { image: asset("stills/fbm-05.jpg") },
+      { image: asset("stills/fbm-06.jpg") },
     ],
   },
   {
@@ -181,7 +187,7 @@ export const exampleProjects = [
   {
     slug: "ds-air-raid",
     title: "DS Air Raid",
-    kind: "Film",
+    kind: "Community challenge",
     year: "2026",
     image: asset("stills/air-raid-frame-01.jpg"),
     thumb: asset("videos/air-raid-thumb.mp4"),
@@ -208,15 +214,17 @@ export const exampleProjects = [
     slug: "sabon",
     title: "SABON",
     kind: "Brand film",
-    year: "2021",
+    year: "2020–2023",
     image: asset("stills/sabon-tokyo-01.jpg"),
-    thumb: asset("videos/sabon-tokyo.mp4"),
+    thumb: asset("videos/sabon-tokyo-thumb.mp4"),
     video: asset("videos/sabon-tokyo.mp4"),
-    summary: "Tokyo collection for Sabon.",
-    info: [
-      { label: "Length", value: "20 seconds" },
-      { label: "Role", value: "Motion design" },
+    summary: [
+      "During my time at Awesome by Deloitte, we worked closely with SABON, creating social media content and exploring new ways to expand the brand's visual language.",
+      "I saw an opportunity to take their existing design language further by introducing a more immersive 3D approach. I pitched the idea to my manager, suggesting we explore how 3D could elevate the presentation of their products and create richer visual experiences while staying true to the brand's identity.",
+      "The approach was well received and led to multiple 3D showcases across different products and campaigns.",
+      "I had the opportunity to take ownership of the entire 3D production process, from modeling and texturing to lighting, look development, and animation.",
     ],
+    info: [],
     contains: [
       { label: "GIF 01", text: "A Tokyo collection loop.", video: asset("videos/sabon-gif-01.mp4") },
       { label: "GIF 05", text: "A Tokyo collection loop.", video: asset("videos/sabon-gif-05.mp4") },
@@ -251,11 +259,13 @@ export const exampleProjects = [
     image: asset("stills/xm.jpg"),
     thumb: asset("videos/xm-thumb.mp4"),
     video: asset("videos/xm.mp4"),
-    summary: "A ninety-second film for XM Cyber.",
-    info: [
-      { label: "Length", value: "1 minute 30 seconds" },
-      { label: "Role", value: "Motion design" },
+    summary: [
+      "During my time at Awesome by Deloitte, I had the opportunity to work on the branding for XMCyber.",
+      "My role was to develop the brand's motion language, exploring how the existing 2D design elements could be translated into 3D, adding depth, dimension, and a stronger sense of visual presence.",
+      "By introducing a 3D layer to the original design language, I helped expand its visual possibilities and bring a new dimension to the brand identity.",
+      "These 3D explorations eventually evolved into key visual elements that became an integral part of the overall branding system.",
     ],
+    info: [],
     contains: [
       { label: "Mark", text: "A one-second mark.", video: asset("videos/xm-mark.mp4") },
       { label: "Still", text: "A still from the film.", image: asset("stills/xm.jpg") },
@@ -264,17 +274,20 @@ export const exampleProjects = [
   {
     slug: "offftlv-2022",
     title: "OFFFTLV 2022",
-    kind: "Ident",
+    kind: "Branding ident",
     year: "2022",
     image: asset("stills/offf-logo.png"),
-    thumb: asset("videos/offf-preview.mp4"),
+    thumb: asset("videos/offf.mp4"),
     video: asset("videos/offf.mp4"),
     loop: true,
-    summary: "A logo loop for OFFF TLV 2022.",
-    info: [
-      { label: "Length", value: "35 seconds" },
-      { label: "Role", value: "Motion design" },
+    summary: [
+      "During my time at Awesome by Deloitte, we had the opportunity to develop the branding for OFFFTLV 2022.",
+      "The concept revolved around celebrating the everyday \"fuck-ups\" we experience as designers and creatives — turning our mistakes, frustrations, and creative mishaps into something humorous and visually engaging.",
+      "As part of the motion team, we were responsible for defining the motion language and bringing the visual identity to life through animation.",
+      "My contribution included developing and creating 3D elements with a distinctly 2D appearance, as well as coming up with some of the more humorous visual details, such as the infamous chopped finger.",
+      "These elements added another layer of personality to the identity, enhancing its playful character and helping translate the concept into a distinctive motion-driven visual experience.",
     ],
+    info: [],
     contains: [
       { label: "Social", text: "A thirty-second social cut.", video: asset("videos/offf-social.mp4") },
       { label: "Stairs", text: "A stairs loop.", video: asset("videos/offf-stairs.mp4") },
@@ -349,11 +362,13 @@ export const exampleProjects = [
     image: asset("stills/urban-still.jpg"),
     thumb: asset("videos/urban-thumb.mp4"),
     video: asset("videos/urban.mp4"),
-    summary: "A fifteen-second film for Urban Survival.",
-    info: [
-      { label: "Length", value: "15 seconds" },
-      { label: "Role", value: "Motion design" },
+    summary: [
+      "At Moon Active, I was tasked with re-skinning an existing game creative, adapting its animation and visual direction to fit a new game's identity while introducing additional design elements along the way.",
+      "The entire production process was built around AI-generated video. I started by developing a series of styleframes to establish the new visual direction. Once approved, I moved into generating the animated sequences using AI video tools, aiming to preserve the original animation while translating it into the new design language.",
+      "One of the biggest challenges was maintaining visual consistency, character continuity, and a cohesive look throughout the entire video, especially while working within the technical limitations of generative AI.",
+      "The goal was to achieve a clean, polished, and well-defined aesthetic, with a rich, feature-animation-inspired look and feel, something reminiscent of Pixar's visual quality.",
     ],
+    info: [],
     contains: [
       { label: "Vertical", text: "The 15-second film in portrait.", video: asset("videos/urban-vertical.mp4"), portrait: true },
       { label: "Earlier Christmas", text: "A 17.5-second cut.", video: asset("videos/urban-christmas.mp4") },
@@ -367,6 +382,7 @@ export const exampleProjects = [
       { label: "UGC, vertical", text: "The UGC cut in portrait.", video: asset("videos/urban-ugc-vertical.mp4"), portrait: true },
       { label: "Shot", text: "A still from the project.", image: asset("stills/urban-shot.jpg") },
       { label: "Still", text: "A still from the project.", image: asset("stills/urban-still.jpg") },
+      { label: "Styleframe", text: "A line drawing for the project.", image: asset("stills/urban-styleframe.jpg") },
     ],
   },
 ]

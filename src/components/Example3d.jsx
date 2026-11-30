@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { contact, exampleProjects as pieces, site } from "../content/projects"
 import ArcCardCarousel from "./ui/arc-card-carousel"
+import BrandMark from "./BrandMark"
 import KineticGrid from "./ui/kinetic-grid"
 import "./example.css"
 
@@ -218,9 +219,8 @@ export default function Example3d() {
       <KineticGrid />
       <header className="room-bar">
         <div className="brand-lockup">
-          <Link to="/" className="brand">
-            <span className="brand-name">{site.name}</span>
-            <span className="brand-role">{site.discipline}</span>
+          <Link to="/" className="brand" aria-label={`${site.name}, ${site.discipline}`}>
+            <BrandMark />
           </Link>
           <div className="brand-about">
             {site.about.map((line) => (

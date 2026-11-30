@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom"
 import { pad, site } from "../content/projects"
+import BrandMark from "./BrandMark"
 
 export default function Header({
   mode = "reel",
@@ -12,9 +13,8 @@ export default function Header({
 }) {
   return (
     <header className={indexOpen ? "header is-open" : "header"}>
-      <Link to="/" state={backSlug ? { slug: backSlug } : undefined} className="brand" onClick={onHome}>
-        <span className="brand-name">{site.name}</span>
-        <span className="brand-role">{site.discipline}</span>
+      <Link to="/" state={backSlug ? { slug: backSlug } : undefined} className="brand" aria-label={`${site.name}, ${site.discipline}`} onClick={onHome}>
+        <BrandMark />
       </Link>
 
       {mode === "reel" ? (
