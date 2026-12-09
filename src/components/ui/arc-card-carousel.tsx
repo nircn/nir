@@ -57,6 +57,8 @@ export type ArcCardCarouselProps = {
   scale?: number
   /** Fired when the card that is already flat is activated. */
   onOpen?: (index: number) => void
+  /** Leave the wheel alone so a project window can scroll on top of it. */
+  suspended?: boolean
   onIndexChange?: (index: number) => void
   ariaLabel?: string
   className?: string
@@ -165,6 +167,7 @@ export default function ArcCardCarousel({
   side = "left",
   scale = 1,
   onOpen,
+  suspended = false,
   onIndexChange,
   ariaLabel = "Photo carousel",
   className = "",
@@ -186,6 +189,8 @@ export default function ArcCardCarousel({
   sideRef.current = side
   scaleRef.current = scale
   const initialRef = React.useRef(initialIndex)
+  const suspendedRef = React.useRef(suspended)
+  suspendedRef.current = suspended
   const [index, setIndex] = React.useState(() => wrapIndex(initialIndex, count))
   const [narrow, setNarrow] = React.useState(false)
   const [reduced, setReduced] = React.useState(false)
@@ -344,7 +349,7 @@ export default function ArcCardCarousel({
     }
     snapCall = gsap.delayedCall(0.12, settle).pause()
     const onWheel = (e: WheelEvent) => {
-      if (!loop) return
+      if (suspendedRef.current || !loop) return
       const span = trigger.end - trigger.start
       const px = span / steps
       if (!(px > 0)) return

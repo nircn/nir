@@ -780,3 +780,13 @@
   white-space: nowrap;
   pointer-events: none;
 }
+
+.arc-page.is-behind .room-bar,
+.arc-page.is-behind .room-caption {
+  z-index: 510;
+}
+
+.arc-page.is-behind .acc-scroll,
+.arc-page.is-behind .phone-dock {
+  visibility: hidden;
+}

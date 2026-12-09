@@ -12,11 +12,13 @@ export default function App() {
   }, [])
 
   return (
-    <Routes>
-      <Route path="/" element={<Example3d />} />
-      <Route path="/example" element={<Navigate to="/" replace />} />
-      <Route path="/example/:slug" element={<ExampleProject />} />
-      <Route path="/work/:slug" element={<ProjectPage />} />
-    </Routes>
+    <>
+      <Example3d />
+      <Routes>
+        <Route path="/example" element={<Navigate to="/" replace />} />
+        <Route path="/example/:slug" element={<ExampleProject />} />
+        <Route path="/work/:slug" element={<ProjectPage />} />
+      </Routes>
+    </>
   )
 }

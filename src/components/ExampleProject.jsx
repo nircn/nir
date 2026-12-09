@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from "react"
-import { Link, Navigate, useParams } from "react-router-dom"
-import { getExampleProject, pad, site } from "../content/projects"
-import BrandMark from "./BrandMark"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom"
+import { exampleProjects, getExampleProject, pad, site } from "../content/projects"
 
 function frameSrc(piece) {
   return piece?.image || piece?.video
@@ -33,8 +32,47 @@ function packBlocks(pieces) {
   return blocks
 }
 
+function useScrollFade(ref) {
+  useEffect(() => {
+    const tile = ref.current
+    if (!tile) return
+    const reveal = () => {
+      tile.style.opacity = "1"
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      reveal()
+      return
+    }
+    const scroller = tile.closest(".project-page")
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const rect = tile.getBoundingClientRect()
+      const view = window.innerHeight || 1
+      const start = view * 0.96
+      const end = view * 0.62
+      const opacity = Math.min(1, Math.max(0, (start - rect.top) / (start - end)))
+      tile.style.opacity = opacity.toFixed(3)
+    }
+    const onScroll = () => {
+      if (frame) return
+      frame = requestAnimationFrame(update)
+    }
+    scroller?.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll)
+    update()
+    return () => {
+      scroller?.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [ref])
+}
+
 function FrameTile({ piece, onOpen }) {
   const videoRef = useRef(null)
+  const tileRef = useRef(null)
+  useScrollFade(tileRef)
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
@@ -58,7 +96,7 @@ function FrameTile({ piece, onOpen }) {
 
   if (piece.video) {
     return (
-      <div className="flow-film">
+      <div className="flow-film is-reveal" ref={tileRef}>
         <button type="button" className="frame-open" aria-label="Enlarge" onClick={onOpen}>
           <video ref={videoRef} src={piece.video} muted playsInline preload="auto" loop={Boolean(piece.full)} />
           <span className="frame-plus" aria-hidden="true" />
@@ -67,7 +105,7 @@ function FrameTile({ piece, onOpen }) {
     )
   }
   return (
-    <div className="flow-film">
+    <div className="flow-film is-reveal" ref={tileRef}>
       <button type="button" className="frame-open" aria-label="Enlarge" onClick={onOpen}>
         <img src={piece.image} alt="" />
         <span className="frame-plus" aria-hidden="true" />
@@ -76,10 +114,34 @@ function FrameTile({ piece, onOpen }) {
   )
 }
 
+function CycleArrow({ dir, label, onClick }) {
+  return (
+    <button type="button" className={dir < 0 ? "project-arrow is-prev" : "project-arrow is-next"} aria-label={label} onClick={onClick}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={dir < 0 ? "M14.5 5.5 8 12l6.5 6.5" : "M9.5 5.5 16 12l-6.5 6.5"} fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    </button>
+  )
+}
+
 export default function ExampleProject() {
   const { slug } = useParams()
+  const navigate = useNavigate()
   const project = getExampleProject(slug)
+  const pageRef = useRef(null)
+  const dirRef = useRef(0)
+  const [motion, setMotion] = useState("")
   const [enlarged, setEnlarged] = useState(null)
+  const index = exampleProjects.findIndex((item) => item.slug === slug)
+  const prevProject = exampleProjects[(index - 1 + exampleProjects.length) % exampleProjects.length]
+  const nextProject = exampleProjects[(index + 1) % exampleProjects.length]
+
+  function cycle(dir) {
+    if (enlarged || index < 0) return
+    const target = dir > 0 ? nextProject : prevProject
+    dirRef.current = dir
+    navigate(`/example/${target.slug}`)
+  }
 
   useEffect(() => {
     if (!enlarged) return
@@ -103,10 +165,25 @@ export default function ExampleProject() {
   }, [enlarged])
 
   useEffect(() => {
+    if (enlarged) return
+    const onKey = (event) => {
+      const target = event.target
+      if (target instanceof Element && target.closest("video, input, textarea")) return
+      if (event.key === "ArrowRight") cycle(1)
+      if (event.key === "ArrowLeft") cycle(-1)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  })
+
+  useLayoutEffect(() => {
     if (!project) return
     document.title = `${project.title} · ${site.name}`
-    window.scrollTo(0, 0)
+    if (pageRef.current) pageRef.current.scrollTop = 0
     setEnlarged(null)
+    if (!dirRef.current) return
+    setMotion(dirRef.current > 0 ? "is-next" : "is-prev")
+    dirRef.current = 0
   }, [project])
 
   if (!project) {
@@ -125,19 +202,29 @@ export default function ExampleProject() {
   if (loose.length) galleries.push({ gallery: true, blocks: packBlocks(loose) })
 
   return (
-    <div className={enlarged ? "project-page is-locked" : "project-page"}>
-      <Link to="/" state={{ slug: project.slug }} className="sheet-close" aria-label="Close">
-        <span aria-hidden="true">×</span>
-      </Link>
-      <header className="header">
-        <Link to="/" state={{ slug: project.slug }} className="brand" aria-label={`${site.name}, ${site.discipline}`}>
-          <BrandMark />
-        </Link>
-      </header>
-
-      <article className="project">
+    <div className="project-layer">
+      <div className="project-shield" />
+      {!enlarged && (
+        <>
+          <CycleArrow dir={-1} label={`Previous project: ${prevProject.title}`} onClick={() => cycle(-1)} />
+          <CycleArrow dir={1} label={`Next project: ${nextProject.title}`} onClick={() => cycle(1)} />
+        </>
+      )}
+      <div className="project-window">
+      <div ref={pageRef} className={enlarged ? "project-page is-locked" : "project-page"}>
+      <article
+        className={motion ? `project ${motion}` : "project"}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) setMotion("")
+        }}
+      >
         <header className="project-head">
-          <h1>{project.title}</h1>
+          <div className="project-title-row">
+            <h1>{project.title}</h1>
+            <Link to="/" state={{ slug: project.slug }} className="sheet-close" aria-label="Close">
+              <span aria-hidden="true">×</span>
+            </Link>
+          </div>
           <p className="project-year">{project.year}</p>
           <p className="project-kind">{project.kind}</p>
         </header>
@@ -246,6 +333,8 @@ export default function ExampleProject() {
         )}
 
       </article>
+      </div>
+      </div>
 
       {enlarged && (
         <div

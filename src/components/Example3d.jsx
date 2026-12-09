@@ -199,6 +199,7 @@ export default function Example3d() {
   const location = useLocation()
   const navigate = useNavigate()
   const phone = usePhone()
+  const projectOpen = /^\/example\/[^/]+/.test(location.pathname)
   const start = Math.max(
     0,
     pieces.findIndex((item) => item.slug === location.state?.slug),
@@ -215,7 +216,7 @@ export default function Example3d() {
   )
 
   return (
-    <div className="arc-page">
+    <div className={projectOpen ? "arc-page is-behind" : "arc-page"}>
       <KineticGrid />
       <header className="room-bar">
         <div className="brand-lockup">
@@ -241,6 +242,7 @@ export default function Example3d() {
           side="right"
           scale={1.55 * 1.3}
           initialIndex={start}
+          suspended={projectOpen}
           onOpen={(next) => navigate(`/example/${pieces[next].slug}`)}
         />
       )}
