@@ -6,10 +6,10 @@ import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 
 /**
- * Arc Card Carousel — photo cards hung on the rim of a wheel whose hub sits
- * off the left edge, so only a gentle arc of them shows. The card on the
- * wheel's equator lies flat; every card above it tips back and every card
- * below tips forward, each one turned to face the hub.
+ * Desktop gallery — cards in a straight column. The selected card sits in the
+ * same place the arc's flat card did; the rest stack above and below it with
+ * no rotation. Scroll still drives one position, and the column eases onto
+ * the nearest card.
  *
  * The page scroll drives it. The stage pins while you scroll through the
  * section, the wheel rolls one card per stretch of scroll, and when you stop
@@ -29,6 +29,10 @@ export type ArcCardItem = {
   title?: string
   /** A small line under the title. */
   meta?: string
+  /** Short line under the project name, beside the frame. */
+  tagline?: string
+  /** Year under the tagline. */
+  year?: string
 }
 
 export type ArcCardCarouselProps = {
@@ -166,21 +170,20 @@ export function scrollFor(i: number, steps: number, start: number, end: number):
 const CSS =
   ".acc-track{position:relative;background:var(--color-background)}" +
   ".acc-stage{position:sticky;top:0;overflow:hidden}" +
-  ".acc-card{position:absolute;left:0;top:0;overflow:hidden;will-change:transform;cursor:none;" +
-  "box-shadow:0 1px 2px rgba(0,0,0,.08),0 14px 34px -10px rgba(0,0,0,.38);background:var(--color-border)}" +
-  ".acc-card>img,.acc-card>video{display:block;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;" +
+  ".acc-card{position:absolute;left:0;top:0;overflow:visible;will-change:transform;cursor:none}" +
+  ".acc-frame{position:absolute;inset:0;overflow:hidden;border-radius:inherit;background:var(--color-border);" +
+  "transform-origin:center center;box-shadow:0 1px 2px rgba(0,0,0,.08),0 14px 34px -10px rgba(0,0,0,.38)}" +
+  ".acc-frame>img,.acc-frame>video{display:block;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none;" +
   "filter:grayscale(var(--shade,1));transition:filter .4s ease}" +
-  ".acc-card:hover>img,.acc-card:focus-visible>img,.acc-card:hover>video,.acc-card:focus-visible>video{filter:grayscale(var(--shade,1)) blur(9px)}" +
-  ".acc-card::after{content:\"\";position:absolute;inset:0;background:#ff2d2d;opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:1}" +
-  ".acc-card:hover::after,.acc-card:focus-visible::after{opacity:.55}" +
-  ".acc-scrim{position:absolute;z-index:2;left:0;right:0;top:0;height:58%;opacity:0;pointer-events:none;" +
-  "background:linear-gradient(to bottom,rgba(0,0,0,.82) 0%,rgba(0,0,0,.7) 32%,rgba(0,0,0,.32) 62%,transparent);transition:opacity .35s ease}" +
-  ".acc-card.is-flat .acc-scrim{opacity:1}" +
-  ".acc-label{position:absolute;z-index:3;top:0;left:0;display:flex;flex-direction:row;align-items:baseline;flex-wrap:nowrap;" +
-  "gap:.04em;max-width:100%;padding:.044em .05em;color:#f3efe6;font-family:var(--helvetica,sans-serif);text-align:left;opacity:0;" +
-  "pointer-events:none;white-space:nowrap;text-shadow:0 1px 12px rgba(0,0,0,.55);transition:opacity .35s ease}" +
-  ".acc-card.is-flat .acc-label{opacity:1}" +
-  ".acc-label strong{font-weight:500;font-size:.1em;letter-spacing:-.03em;line-height:1;white-space:nowrap}" +
+  ".acc-card:hover> .acc-frame>img,.acc-card:focus-visible>.acc-frame>img,.acc-card:hover>.acc-frame>video,.acc-card:focus-visible>.acc-frame>video{filter:grayscale(var(--shade,1)) blur(9px)}" +
+  ".acc-frame::after{content:\"\";position:absolute;inset:0;background:#ff2d2d;opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:1}" +
+  ".acc-card:hover>.acc-frame::after,.acc-card:focus-visible>.acc-frame::after{opacity:.55}" +
+  ".acc-side{position:absolute;top:50%;right:calc(100% + 78px);transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;" +
+  "width:max-content;max-width:340px;text-align:left;color:#f3efe6;font-family:var(--helvetica,sans-serif);pointer-events:none;opacity:0}" +
+  ".acc-side strong{font-weight:500;font-size:calc(4.2vh - 4px);letter-spacing:-.035em;line-height:.98}" +
+  ".acc-side .acc-tag,.acc-side .acc-year{font-weight:300;font-size:calc(2vh - 4px);letter-spacing:.22em;text-transform:uppercase;color:rgba(243,239,230,.82)}" +
+  ".acc-side .acc-tag{margin-top:.7em}" +
+  ".acc-side .acc-year{margin-top:.45em}" +
   ".acc-view{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;" +
   "color:var(--color-foreground,#f3efe6);font-family:var(--helvetica,sans-serif);font-weight:500;" +
   "font-size:calc(56px * var(--fit, 1));letter-spacing:.12em;text-transform:uppercase;opacity:0;pointer-events:none;" +
@@ -208,7 +211,6 @@ export default function ArcCardCarousel({
   items,
   height = "100svh",
   scrollPerCard = 0.6,
-  step = 14,
   radius = 10,
   caption = true,
   loop = true,
@@ -303,31 +305,32 @@ export default function ArcCardCarousel({
     const g = geo.current
     const right = sideRef.current === "right"
     const p = pos.current.v
-    const naturalX = g.hubX + g.radius
-    const shift = right ? REF_W * 0.61 - (REF_W - naturalX) : 0
+    const flatRefX = right ? REF_W * 0.61 : g.hubX + g.radius
+    // One card height plus a gap, in the same reference space as hubY.
+    const pitch = 500 + 40
     for (let i = 0; i < n; i++) {
       const el = cardRefs.current[i]
       if (!el) continue
       const d = offsetOf(i, p, n)
-      const posed = place(d, step, g)
-      const ref = right ? { x: REF_W - posed.x + shift, y: posed.y, rot: -posed.rot } : posed
-      const x = g.ox + ref.x * g.s
-      const y = g.oy + ref.y * g.s
+      const x = g.ox + flatRefX * g.s
+      const y = g.oy + (g.hubY + d * pitch) * g.s
       el.style.width = g.cardW + "px"
       el.style.height = g.cardH + "px"
       el.style.fontSize = g.cardH + "px"
       el.style.borderRadius = radius * g.s + "px"
       el.classList.toggle("is-flat", Math.abs(d) < 0.45)
-      el.style.transform =
-        "translate3d(" + (x - g.cardW / 2).toFixed(2) + "px," + (y - g.cardH / 2).toFixed(2) + "px,0) rotate(" + ref.rot.toFixed(3) + "deg)"
+      el.style.transform = "translate3d(" + (x - g.cardW / 2).toFixed(2) + "px," + (y - g.cardH / 2).toFixed(2) + "px,0)"
+      const frame = el.querySelector(".acc-frame") as HTMLElement | null
+      if (frame) frame.style.transform = "scale(" + (1 + 0.07 * Math.max(0, 1 - Math.abs(d))).toFixed(4) + ")"
+      const side = el.querySelector(".acc-side") as HTMLElement | null
+      if (side) side.style.opacity = String(Math.max(0, 1 - Math.abs(d)))
       el.style.setProperty("--shade", Math.min(1, Math.abs(d) / 0.45).toFixed(3))
-      el.style.setProperty("--rot", ref.rot.toFixed(3) + "deg")
-      // Earlier cards (below) overlap later ones, as in the reference.
-      el.style.zIndex = String(Math.round((n - d) * 10))
+      el.style.setProperty("--rot", "0deg")
+      el.style.zIndex = String(Math.round(1000 - Math.abs(d) * 10))
     }
     const now = wrapIndex(p, count)
     setIndex((prev) => (prev === now ? prev : now))
-  }, [n, count, step, radius])
+  }, [n, count, radius])
 
   React.useEffect(() => {
     onIndexRef.current?.(index)
@@ -556,18 +559,21 @@ export default function ArcCardCarousel({
               }
             }}
           >
-            {/\.mp4(?:$|\?)/i.test(it.src) ? (
-              <video src={it.src} muted loop autoPlay playsInline />
-            ) : (
-              <img src={it.src} alt={it.alt ?? ""} draggable={false} decoding="async" />
+            <div className="acc-frame">
+              {/\.mp4(?:$|\?)/i.test(it.src) ? (
+                <video src={it.src} muted loop autoPlay playsInline />
+              ) : (
+                <img src={it.src} alt={it.alt ?? ""} draggable={false} decoding="async" />
+              )}
+              <span className="acc-view">View project</span>
+            </div>
+            {(it.title || it.tagline || it.year) && (
+              <div className="acc-side">
+                {it.title && <strong>{it.title}</strong>}
+                {it.tagline && <span className="acc-tag">{it.tagline}</span>}
+                {it.year && <span className="acc-year">{it.year}</span>}
+              </div>
             )}
-            <span className="acc-scrim" aria-hidden="true" />
-            {it.title && (
-              <span className="acc-label" aria-hidden="true">
-                <strong>{it.title}</strong>
-              </span>
-            )}
-            <span className="acc-view">View project</span>
           </div>
         ))}
         <p ref={countRef} className="acc-count">

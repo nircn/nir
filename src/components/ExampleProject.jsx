@@ -257,6 +257,20 @@ function ProjectSheet({ project, pageRef, locked, inert, onEnlarge, onClose }) {
   )
 }
 
+function readThumb() {
+  const frame = document.querySelector(".acc-card.is-flat .acc-frame")
+  if (!(frame instanceof HTMLElement)) return null
+  const rect = frame.getBoundingClientRect()
+  if (rect.width < 20 || rect.height < 20) return null
+  return {
+    top: rect.top,
+    left: rect.left,
+    width: rect.width,
+    height: rect.height,
+    radius: getComputedStyle(frame).borderRadius || "10px",
+  }
+}
+
 export default function ExampleProject() {
   const { slug } = useParams()
   const navigate = useNavigate()
@@ -265,9 +279,13 @@ export default function ExampleProject() {
   const cycleLock = useRef(false)
   const targetRef = useRef(null)
   const commitRef = useRef(() => {})
+  const thumbRef = useRef(undefined)
+  if (thumbRef.current === undefined) thumbRef.current = readThumb()
   const [cycleDir, setCycleDir] = useState(0)
   const [cycleRun, setCycleRun] = useState(false)
-  const [motionPhase, setMotionPhase] = useState("from")
+  const [motionPhase, setMotionPhase] = useState(() =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "in" : "from",
+  )
   const [enlarged, setEnlarged] = useState(null)
   const closedRef = useRef(false)
   const index = exampleProjects.findIndex((item) => item.slug === slug)
@@ -282,6 +300,8 @@ export default function ExampleProject() {
       navigate("/", { state: { slug: project.slug } })
       return
     }
+    const next = readThumb()
+    if (next) thumbRef.current = next
     setMotionPhase("out")
   }
 
@@ -360,16 +380,10 @@ export default function ExampleProject() {
   }, [cycleRun])
 
   useLayoutEffect(() => {
-    let second = 0
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => {
-        setMotionPhase((phase) => (phase === "from" ? "in" : phase))
-      })
-    })
-    return () => {
-      cancelAnimationFrame(first)
-      if (second) cancelAnimationFrame(second)
-    }
+    const timer = window.setTimeout(() => {
+      setMotionPhase((phase) => (phase === "from" ? "in" : phase))
+    }, 32)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {
@@ -427,12 +441,6 @@ export default function ExampleProject() {
         className={["project-stage", motionPhase === "in" ? "is-in" : "", motionPhase === "out" ? "is-out" : "", cycleDir ? "is-cycling" : ""]
           .filter(Boolean)
           .join(" ")}
-        onTransitionEnd={(event) => {
-          if (motionPhase !== "out" || event.target !== event.currentTarget || event.propertyName !== "transform") return
-          if (closedRef.current) return
-          closedRef.current = true
-          navigate("/", { state: { slug: project.slug } })
-        }}
       >
         {slots.map((slot) => {
           const step = cycleRun ? slot.to : slot.from
@@ -450,11 +458,25 @@ export default function ExampleProject() {
           ]
             .filter(Boolean)
             .join(" ")
+          const thumb = thumbRef.current
+          const morph = Boolean(thumb) && open && motionPhase !== "in"
           return (
             <div
               key={slot.project.slug}
               className={className}
-              style={{ "--step": step, "--scale": step === 0 ? 1 : 0.933 }}
+              style={{
+                "--step": step,
+                "--scale": step === 0 ? 1 : 0.933,
+                ...(morph
+                  ? {
+                      top: thumb.top + "px",
+                      left: thumb.left + "px",
+                      width: thumb.width + "px",
+                      height: thumb.height + "px",
+                      borderRadius: thumb.radius,
+                    }
+                  : null),
+              }}
               role={side ? "button" : undefined}
               tabIndex={side ? 0 : undefined}
               aria-label={side ? `${slot.from > 0 ? "Next" : "Previous"} project: ${slot.project.title}` : undefined}
@@ -470,14 +492,18 @@ export default function ExampleProject() {
                     }
                   : undefined
               }
-              onTransitionEnd={
-                arriving
-                  ? (event) => {
-                      if (event.target !== event.currentTarget || event.propertyName !== "--step") return
-                      commitRef.current()
-                    }
-                  : undefined
-              }
+              onTransitionEnd={(event) => {
+                if (event.target !== event.currentTarget) return
+                if (arriving && event.propertyName === "--step") {
+                  commitRef.current()
+                  return
+                }
+                if (motionPhase !== "out" || !open) return
+                if (event.propertyName !== "width" && event.propertyName !== "top") return
+                if (closedRef.current) return
+                closedRef.current = true
+                navigate("/", { state: { slug: project.slug } })
+              }}
             >
               {show ? (
                 <ProjectSheet

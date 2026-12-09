@@ -396,12 +396,12 @@ a {
 
 .project-layer.is-in .project-shield {
   opacity: 1;
-  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .project-layer.is-out .project-shield {
   opacity: 0;
-  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @property --step {
@@ -420,18 +420,6 @@ a {
   position: absolute;
   inset: 0;
   z-index: 1;
-  transform: translateY(100%);
-  transition: none;
-}
-
-.project-stage.is-in {
-  transform: translateY(0);
-  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.project-stage.is-out {
-  transform: translateY(100%);
-  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .project-layer.is-from .project-arrow,
@@ -442,7 +430,7 @@ a {
 
 .project-layer.is-in .project-arrow,
 .project-layer.is-out .project-arrow {
-  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .project-layer.is-in .project-arrow {
@@ -464,12 +452,45 @@ a {
   transition:
     --step 0.72s cubic-bezier(0.22, 1, 0.36, 1),
     --scale 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.72s ease;
+    background-color 0.72s ease,
+    opacity 0.45s ease;
 }
 
 .project-slot.is-open {
   z-index: 2;
   background: #1d1d1d;
+  transition:
+    top 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    --step 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    --scale 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.72s ease;
+}
+
+.project-layer.is-from .project-slot.is-side,
+.project-layer.is-out .project-slot.is-side {
+  opacity: 0;
+}
+
+.project-layer.is-in .project-slot.is-side {
+  opacity: 1;
+}
+
+.project-layer.is-from .project-stage:not(.is-cycling) .project-slot.is-open .project-sheet,
+.project-layer.is-out .project-stage:not(.is-cycling) .project-slot.is-open .project-sheet {
+  opacity: 0;
+}
+
+.project-layer.is-in .project-stage:not(.is-cycling) .project-slot.is-open .project-sheet {
+  opacity: 1;
+  transition: opacity 0.4s ease 0.32s;
+}
+
+.project-layer.is-out .project-stage:not(.is-cycling) .project-slot.is-open .project-sheet {
+  transition: opacity 0.28s ease;
 }
 
 .project-slot.is-arriving {

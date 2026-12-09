@@ -210,6 +210,8 @@ export default function Example3d() {
         src: item.thumb || item.image,
         alt: item.title,
         title: item.title,
+        tagline: item.kind,
+        year: item.year,
         meta: `${item.kind} · ${item.year}`,
       })),
     [],
