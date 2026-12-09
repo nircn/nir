@@ -89,10 +89,10 @@ export function wrapIndex(i: number, n: number): number {
 /**
  * The desktop composition is locked to the maximized view it was designed on
  * (2560×1300). That screen stays full size. A laptop, or a display at 125–150%,
- * has a smaller CSS window, so the same frame is scaled to the largest size
- * that still keeps the flat card on screen.
- * `radius`, `hubX` and `hubY` stay in reference space. Card size, `s`, `ox`
- * and `oy` are already in stage pixels.
+ * has a smaller CSS window, so the column shrinks and shifts until the about
+ * text, the caption, the card, and the count each have their own lane.
+ * `radius`, `hubX` and `hubY` stay in reference space. Card size, `s`, `ox`,
+ * `oy` and `columnX` are already in stage pixels.
  */
 const REF_W = 2560
 const REF_H = 1300
@@ -114,25 +114,37 @@ export function geometry(w: number, h: number, scale = 1) {
   const view = viewOf(w, h)
   let s = w > 0 ? w / REF_W : 1
   if (h > 0 && w < REF_W - 1 && REF_H * s > h) s = h / REF_H
+  // Caption type is set in vh, so its lane follows the window height, not the card.
+  const captionW = Math.min(340, Math.max(150, 0.28 * h - 4))
+  const lane = captionW + 36 + 78
+  const rightRoom = 210
   if (view !== "master") {
-    const flatX = REF_W * 0.61
+    const fitRow = w > 0 ? (w - lane - rightRoom) / (388 + 850) : s
     const hubY = 0.475 * REF_H
-    const fitX = (w / 2 - 24) / (flatX + 425 - REF_W / 2)
-    const fitY = h > 0 ? (h / 2 - 16) / (hubY + 250 - REF_H / 2) : fitX
-    const fitTop = h > 0 ? (h / 2 - 16) / (REF_H / 2 - (hubY - 250)) : fitX
-    const fitted = Math.min(1, fitX, fitY, fitTop)
-    if (fitted > s) s = fitted
+    const fitY = h > 0 ? (h / 2 - 16) / (hubY + 250 - REF_H / 2) : fitRow
+    const fitTop = h > 0 ? (h / 2 - 16) / (REF_H / 2 - (hubY - 250)) : fitRow
+    s = Math.max(0.42, Math.min(1, fitRow, fitY, fitTop))
+  }
+  const cardW = 850 * s
+  const ox = (w - REF_W * s) / 2
+  let columnX = ox + REF_W * 0.61 * s
+  if (view !== "master") {
+    const minLeft = 388 * s + lane
+    const maxLeft = Math.max(16, w - rightRoom - cardW)
+    const designLeft = columnX - cardW / 2
+    columnX = Math.min(maxLeft, Math.max(minLeft, designLeft)) + cardW / 2
   }
   const u = Math.min(REF_H, REF_W / 0.47) * scale
   return {
-    cardW: 850 * s,
+    cardW,
     cardH: 500 * s,
     radius: 0.71 * u,
     hubX: 0.284 * u - 0.71 * u,
     hubY: 0.475 * REF_H,
     s,
-    ox: (w - REF_W * s) / 2,
+    ox,
     oy: (h - REF_H * s) / 2,
+    columnX,
     view,
   }
 }
@@ -178,8 +190,8 @@ const CSS =
   ".acc-card:hover> .acc-frame>img,.acc-card:focus-visible>.acc-frame>img,.acc-card:hover>.acc-frame>video,.acc-card:focus-visible>.acc-frame>video{filter:grayscale(var(--shade,1)) blur(9px)}" +
   ".acc-frame::after{content:\"\";position:absolute;inset:0;background:#ff2d2d;opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:1}" +
   ".acc-card:hover>.acc-frame::after,.acc-card:focus-visible>.acc-frame::after{opacity:.55}" +
-  ".acc-side{position:absolute;top:50%;right:calc(100% + 78px);transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;" +
-  "width:max-content;max-width:340px;text-align:left;color:#f3efe6;font-family:var(--helvetica,sans-serif);pointer-events:none;opacity:0}" +
+  ".acc-side{position:absolute;top:50%;right:calc(100% + 78px);z-index:5;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;" +
+  "width:max-content;max-width:340px;overflow:hidden;text-align:left;color:#f3efe6;font-family:var(--helvetica,sans-serif);pointer-events:none;opacity:0}" +
   ".acc-side strong{font-weight:500;font-size:calc(4.2vh - 4px);letter-spacing:-.035em;line-height:.98}" +
   ".acc-side .acc-tag,.acc-side .acc-year{font-weight:300;font-size:calc(2vh - 4px);letter-spacing:.22em;text-transform:uppercase;color:rgba(243,239,230,.82)}" +
   ".acc-side .acc-tag{margin-top:.7em}" +
@@ -265,8 +277,7 @@ export default function ArcCardCarousel({
     document.documentElement.dataset.view = g.view
     const gap = Math.max(24, 0.06 * REF_H) * g.s
     const onRight = sideRef.current === "right"
-    const flatRefX = onRight ? REF_W * 0.61 : g.hubX + g.radius
-    const centerX = g.ox + flatRefX * g.s
+    const centerX = onRight ? g.columnX : g.ox + (g.hubX + g.radius) * g.s
     const hubY = g.oy + g.hubY * g.s
     const cap = capRef.current
     if (cap) {
@@ -284,20 +295,24 @@ export default function ArcCardCarousel({
       }
     }
     const scroll = el.querySelector(".acc-scroll") as HTMLElement | null
+    const scrollRight = g.view === "master" ? g.ox + 36 * g.s : Math.max(18, g.ox + 36 * g.s)
     if (scroll) {
       scroll.style.top = hubY + "px"
-      const inset = g.ox + 36 * g.s
-      scroll.style.right = (g.view === "master" ? inset : Math.max(18, inset)) + "px"
+      scroll.style.right = scrollRight + "px"
     }
     const num = countRef.current
     if (num) {
       const cardRight = centerX + g.cardW / 2
       const countGap = Math.max(28, REF_W * 0.04) * g.s
       const compRight = g.ox + REF_W * g.s
-      const placed = Math.min(cardRight + countGap, compRight - num.offsetWidth - 130 * g.s)
-      const limit = el.clientWidth - num.offsetWidth - 18
+      let placed = Math.min(cardRight + countGap, compRight - num.offsetWidth - 130 * g.s)
+      if (g.view !== "master") {
+        const scrollLeft = el.clientWidth - scrollRight - 48
+        placed = Math.min(placed, scrollLeft - num.offsetWidth - 14)
+        placed = Math.max(cardRight + 16, Math.min(placed, el.clientWidth - num.offsetWidth - 18))
+      }
       num.style.top = hubY + "px"
-      num.style.left = (g.view === "master" ? placed : Math.max(18, Math.min(placed, limit))) + "px"
+      num.style.left = placed + "px"
     }
   }, [])
 
@@ -305,14 +320,13 @@ export default function ArcCardCarousel({
     const g = geo.current
     const right = sideRef.current === "right"
     const p = pos.current.v
-    const flatRefX = right ? REF_W * 0.61 : g.hubX + g.radius
     // One card height plus a gap, in the same reference space as hubY.
     const pitch = 500 + 40
     for (let i = 0; i < n; i++) {
       const el = cardRefs.current[i]
       if (!el) continue
       const d = offsetOf(i, p, n)
-      const x = g.ox + flatRefX * g.s
+      const x = right ? g.columnX : g.ox + (g.hubX + g.radius) * g.s
       const y = g.oy + (g.hubY + d * pitch) * g.s
       el.style.width = g.cardW + "px"
       el.style.height = g.cardH + "px"
