@@ -83,13 +83,30 @@ export function wrapIndex(i: number, n: number): number {
 }
 
 /**
- * Proportions measured off the reference at 680px tall: the flat card is
- * 0.30 of the height wide, its centre 0.284 in from the left, and the hub
- * 0.71 of the height behind it. `u` is that height, shrunk on narrow stages.
+ * The desktop composition is locked to the maximized view it was designed on
+ * (2560×1300) and then scaled to fit whatever stage it lands on, so every
+ * screen keeps the same proportions. `radius`, `hubX` and `hubY` stay in that
+ * reference space. Card size, `s`, `ox` and `oy` are already in stage pixels.
  */
+const REF_W = 2560
+const REF_H = 1300
+
 export function geometry(w: number, h: number, scale = 1) {
-  const u = Math.min(h, w / 0.47) * scale
-  return { cardW: 850, cardH: 500, radius: 0.71 * u, hubX: 0.284 * u - 0.71 * u, hubY: 0.475 * h }
+  // Width keeps the designed frame at full size on the 2560px view. Shorter,
+  // narrower screens shrink only enough to fit that same frame.
+  let s = w > 0 ? w / REF_W : 1
+  if (h > 0 && w < REF_W - 1 && REF_H * s > h) s = h / REF_H
+  const u = Math.min(REF_H, REF_W / 0.47) * scale
+  return {
+    cardW: 850 * s,
+    cardH: 500 * s,
+    radius: 0.71 * u,
+    hubX: 0.284 * u - 0.71 * u,
+    hubY: 0.475 * REF_H,
+    s,
+    ox: (w - REF_W * s) / 2,
+    oy: (h - REF_H * s) / 2,
+  }
 }
 
 /**
@@ -132,13 +149,21 @@ const CSS =
   ".acc-card:hover>img,.acc-card:focus-visible>img,.acc-card:hover>video,.acc-card:focus-visible>video{filter:grayscale(var(--shade,1)) blur(9px)}" +
   ".acc-card::after{content:\"\";position:absolute;inset:0;background:#ff2d2d;opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:1}" +
   ".acc-card:hover::after,.acc-card:focus-visible::after{opacity:.55}" +
-  ".acc-view{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;" +
+  ".acc-scrim{position:absolute;z-index:2;left:0;right:0;top:0;height:58%;opacity:0;pointer-events:none;" +
+  "background:linear-gradient(to bottom,rgba(0,0,0,.82) 0%,rgba(0,0,0,.7) 32%,rgba(0,0,0,.32) 62%,transparent);transition:opacity .35s ease}" +
+  ".acc-card.is-flat .acc-scrim{opacity:1}" +
+  ".acc-label{position:absolute;z-index:3;top:0;left:0;display:flex;flex-direction:row;align-items:baseline;flex-wrap:nowrap;" +
+  "gap:.04em;max-width:100%;padding:.044em .05em;color:#f3efe6;font-family:var(--helvetica,sans-serif);text-align:left;opacity:0;" +
+  "pointer-events:none;white-space:nowrap;text-shadow:0 1px 12px rgba(0,0,0,.55);transition:opacity .35s ease}" +
+  ".acc-card.is-flat .acc-label{opacity:1}" +
+  ".acc-label strong{font-weight:500;font-size:.1em;letter-spacing:-.03em;line-height:1;white-space:nowrap}" +
+  ".acc-view{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;" +
   "color:var(--color-foreground,#f3efe6);font-family:var(--helvetica,sans-serif);font-weight:500;" +
-  "font-size:56px;letter-spacing:.12em;text-transform:uppercase;opacity:0;pointer-events:none;" +
+  "font-size:calc(56px * var(--fit, 1));letter-spacing:.12em;text-transform:uppercase;opacity:0;pointer-events:none;" +
   "transform:rotate(calc(var(--rot,0deg) * -1));transition:opacity .35s ease}" +
   ".acc-card:focus-visible .acc-view{opacity:1}" +
   ".acc-cursor{position:fixed;z-index:1000;margin:0;left:0;top:0;opacity:0;pointer-events:none;white-space:nowrap;" +
-  "color:#f3efe6;font-family:var(--helvetica,sans-serif);font-weight:500;font-size:56px;letter-spacing:.12em;" +
+  "color:#f3efe6;font-family:var(--helvetica,sans-serif);font-weight:500;font-size:calc(56px * var(--fit, 1));letter-spacing:.12em;" +
   "text-transform:uppercase;transform:translate(-50%,-50%);text-shadow:0 2px 18px rgba(0,0,0,.45)}" +
   ".acc-card:focus-visible{outline:2px solid var(--color-primary);outline-offset:3px}" +
   ".acc-cap{position:absolute;right:6vw;transform:translateY(-50%);color:var(--color-foreground);pointer-events:none}" +
@@ -202,14 +227,23 @@ export default function ArcCardCarousel({
     const el = stageRef.current
     if (!el) return
     const g = geo.current
-    const gap = Math.max(24, 0.06 * el.clientHeight)
-    const flatCenter = g.hubX + g.radius
+    const page = el.closest(".arc-page") as HTMLElement | null
+    if (page) {
+      page.style.setProperty("--fit", String(g.s))
+      page.style.setProperty("--ox", g.ox + "px")
+      page.style.setProperty("--oy", g.oy + "px")
+    }
+    document.documentElement.style.setProperty("--fit", String(g.s))
+    document.documentElement.style.setProperty("--ox", g.ox + "px")
+    document.documentElement.style.setProperty("--oy", g.oy + "px")
+    const gap = Math.max(24, 0.06 * REF_H) * g.s
     const onRight = sideRef.current === "right"
-    const naturalX = onRight ? el.clientWidth - flatCenter : flatCenter
-    const centerX = onRight ? el.clientWidth * 0.61 : naturalX
+    const flatRefX = onRight ? REF_W * 0.61 : g.hubX + g.radius
+    const centerX = g.ox + flatRefX * g.s
+    const hubY = g.oy + g.hubY * g.s
     const cap = capRef.current
     if (cap) {
-      cap.style.top = g.hubY + "px"
+      cap.style.top = hubY + "px"
       if (onRight) {
         const cardLeft = centerX - g.cardW / 2
         cap.style.left = "auto"
@@ -222,39 +256,50 @@ export default function ArcCardCarousel({
         cap.style.textAlign = "left"
       }
     }
+    const scroll = el.querySelector(".acc-scroll") as HTMLElement | null
+    if (scroll) {
+      scroll.style.top = hubY + "px"
+      scroll.style.right = g.ox + 36 * g.s + "px"
+    }
     const num = countRef.current
     if (num) {
       const cardRight = centerX + g.cardW / 2
-      const countGap = Math.max(28, el.clientWidth * 0.04)
-      num.style.top = g.hubY + "px"
-      num.style.left = Math.min(cardRight + countGap, el.clientWidth - num.offsetWidth - 130) + "px"
+      const countGap = Math.max(28, REF_W * 0.04) * g.s
+      const compRight = g.ox + REF_W * g.s
+      num.style.top = hubY + "px"
+      num.style.left = Math.min(cardRight + countGap, compRight - num.offsetWidth - 130 * g.s) + "px"
     }
   }, [])
 
   const render = React.useCallback(() => {
     const g = geo.current
-    const stage = stageRef.current
-    const width = stage ? stage.clientWidth : 0
     const right = sideRef.current === "right"
     const p = pos.current.v
+    const naturalX = g.hubX + g.radius
+    const shift = right ? REF_W * 0.61 - (REF_W - naturalX) : 0
     for (let i = 0; i < n; i++) {
       const el = cardRefs.current[i]
       if (!el) continue
       const d = offsetOf(i, p, n)
       const posed = place(d, step, g)
-      const naturalX = right ? width - (g.hubX + g.radius) : g.hubX + g.radius
-      const shift = right ? width * 0.61 - naturalX : 0
-      const c = right ? { x: width - posed.x + shift, y: posed.y, rot: -posed.rot } : posed
+      const ref = right ? { x: REF_W - posed.x + shift, y: posed.y, rot: -posed.rot } : posed
+      const x = g.ox + ref.x * g.s
+      const y = g.oy + ref.y * g.s
+      el.style.width = g.cardW + "px"
+      el.style.height = g.cardH + "px"
+      el.style.fontSize = g.cardH + "px"
+      el.style.borderRadius = radius * g.s + "px"
+      el.classList.toggle("is-flat", Math.abs(d) < 0.45)
       el.style.transform =
-        "translate3d(" + (c.x - g.cardW / 2).toFixed(2) + "px," + (c.y - g.cardH / 2).toFixed(2) + "px,0) rotate(" + c.rot.toFixed(3) + "deg)"
+        "translate3d(" + (x - g.cardW / 2).toFixed(2) + "px," + (y - g.cardH / 2).toFixed(2) + "px,0) rotate(" + ref.rot.toFixed(3) + "deg)"
       el.style.setProperty("--shade", Math.min(1, Math.abs(d) / 0.45).toFixed(3))
-      el.style.setProperty("--rot", c.rot.toFixed(3) + "deg")
+      el.style.setProperty("--rot", ref.rot.toFixed(3) + "deg")
       // Earlier cards (below) overlap later ones, as in the reference.
       el.style.zIndex = String(Math.round((n - d) * 10))
     }
     const now = wrapIndex(p, count)
     setIndex((prev) => (prev === now ? prev : now))
-  }, [n, count, step])
+  }, [n, count, step, radius])
 
   React.useEffect(() => {
     onIndexRef.current?.(index)
@@ -284,11 +329,20 @@ export default function ArcCardCarousel({
       setNarrow(el.clientWidth < 860)
       render()
     }
-    apply()
-    const ro = new ResizeObserver(apply)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [render, placeCaption, scale])
+      apply()
+      const ro = new ResizeObserver(apply)
+      ro.observe(el)
+      return () => {
+        ro.disconnect()
+        document.documentElement.style.removeProperty("--fit")
+        document.documentElement.style.removeProperty("--ox")
+        document.documentElement.style.removeProperty("--oy")
+        const page = el.closest(".arc-page") as HTMLElement | null
+        page?.style.removeProperty("--fit")
+        page?.style.removeProperty("--ox")
+        page?.style.removeProperty("--oy")
+      }
+    }, [render, placeCaption, scale])
 
   React.useLayoutEffect(placeCaption, [showCaption, placeCaption])
 
@@ -458,7 +512,6 @@ export default function ArcCardCarousel({
               cardRefs.current[i] = el
             }}
             className="acc-card"
-            style={{ borderRadius: radius }}
             role="button"
             tabIndex={i < count ? 0 : -1}
             aria-roledescription="slide"
@@ -475,6 +528,12 @@ export default function ArcCardCarousel({
               <video src={it.src} muted loop autoPlay playsInline />
             ) : (
               <img src={it.src} alt={it.alt ?? ""} draggable={false} decoding="async" />
+            )}
+            <span className="acc-scrim" aria-hidden="true" />
+            {it.title && (
+              <span className="acc-label" aria-hidden="true">
+                <strong>{it.title}</strong>
+              </span>
             )}
             <span className="acc-view">View project</span>
           </div>

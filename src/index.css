@@ -348,12 +348,16 @@ a {
   animation: sheet-up 0.72s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.project-sheet {
+  position: absolute;
+  inset: 0;
+}
+
 .sheet-close {
-  position: relative;
-  z-index: 2;
-  flex: none;
-  width: auto;
-  height: auto;
+  position: absolute;
+  z-index: 30;
+  top: 18px;
+  right: 24px;
   display: grid;
   place-items: center;
   font-size: clamp(3.6rem, 7vw, 5.5rem);
@@ -376,28 +380,121 @@ a {
   position: fixed;
   inset: 0;
   z-index: 500;
+  overflow: hidden;
 }
 
 .project-shield {
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  opacity: 0;
+  transition: none;
+  animation: none;
 }
 
-.project-window {
+.project-layer.is-in .project-shield {
+  opacity: 1;
+  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.project-layer.is-out .project-shield {
+  opacity: 0;
+  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@property --step {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --scale {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+.project-stage {
   position: absolute;
+  inset: 0;
   z-index: 1;
-  top: 18px;
-  right: 72px;
-  bottom: 18px;
-  left: calc(var(--pad) + min(340px, 36vw) + 36px);
+  transform: translateY(100%);
+  transition: none;
+}
+
+.project-stage.is-in {
+  transform: translateY(0);
+  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.project-stage.is-out {
+  transform: translateY(100%);
+  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.project-layer.is-from .project-arrow,
+.project-layer.is-out .project-arrow {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.project-layer.is-in .project-arrow,
+.project-layer.is-out .project-arrow {
+  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.project-layer.is-in .project-arrow {
+  opacity: 1;
+}
+
+
+.project-slot {
+  position: absolute;
+  top: 5%;
+  left: 5%;
+  width: 90%;
+  height: 90%;
   overflow: hidden;
   border-radius: 18px;
-  background: #1d1d1d;
-  animation: window-up 1.15s cubic-bezier(0.16, 1, 0.3, 1);
+  background: #2a2a2a;
+  transform-origin: center center;
+  transform: translateX(calc(var(--step) * (96.65% + 12px))) scale(var(--scale));
+  transition:
+    --step 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    --scale 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.72s ease;
 }
 
-.project-window .project {
+.project-slot.is-open {
+  z-index: 2;
+  background: #1d1d1d;
+}
+
+.project-slot.is-arriving {
+  z-index: 3;
+}
+
+.project-slot.is-side {
+  cursor: pointer;
+}
+
+.project-stage.is-cycling .project-slot .project-sheet {
+  opacity: 0;
+}
+
+.project-stage.is-cycling .project-slot.is-open .project-sheet {
+  opacity: 1;
+  transition: opacity 0.42s ease 0.16s;
+}
+
+.project-stage.is-cycling .project-slot.is-closing .project-sheet {
+  opacity: 0;
+  transition: opacity 0.32s ease;
+}
+
+.project-slot .project {
   padding-top: var(--pad);
 }
 
@@ -412,7 +509,7 @@ a {
 
 .project-arrow {
   position: absolute;
-  z-index: 2;
+  z-index: 5;
   top: 50%;
   width: 46px;
   height: 46px;
@@ -420,6 +517,7 @@ a {
   place-items: center;
   transform: translateY(-50%);
   color: var(--ink);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
 }
 
 .project-arrow svg {
@@ -447,14 +545,6 @@ a {
   animation: project-in-left 0.62s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes window-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: none;
-  }
-}
 
 @keyframes project-in-right {
   from {
@@ -496,6 +586,7 @@ a {
 @media (min-width: 761px) {
   .project-head h1 {
     margin-left: -0.056em;
+    padding-right: 0.7em;
   }
 }
 
@@ -1023,28 +1114,24 @@ a {
 }
 
 @media (max-width: 760px) {
-  .project-window {
-    top: 76px;
-    right: 10px;
-    bottom: 10px;
-    left: 10px;
-    border-radius: 18px;
-  }
-
   .project-page .header,
-  .project-window .header {
+  .project-slot .header {
     display: none;
   }
 
   .sheet-close {
-    position: relative;
-    left: auto;
-    top: auto;
-    place-items: center;
+    top: 10px;
+    right: 14px;
+    font-size: 3.4rem;
   }
 
   .project {
     padding: 28px 52px 72px;
+  }
+
+  .project-slot {
+    left: 40px;
+    width: calc(100% - 80px);
   }
 
   .project-arrow {
@@ -1438,12 +1525,24 @@ a {
 
 @media (prefers-reduced-motion: reduce) {
   .project-page,
-  .project-window,
+  .project-stage,
+  .project-slot,
   .project.is-next,
   .project.is-prev,
   .stand,
   .stand * {
     animation: none !important;
+  }
+
+  .project-stage,
+  .project-shield {
+    transform: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+
+  .project-slot {
+    transition: none !important;
   }
 
   .flow-film.is-reveal {

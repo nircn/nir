@@ -124,72 +124,7 @@ function CycleArrow({ dir, label, onClick }) {
   )
 }
 
-export default function ExampleProject() {
-  const { slug } = useParams()
-  const navigate = useNavigate()
-  const project = getExampleProject(slug)
-  const pageRef = useRef(null)
-  const dirRef = useRef(0)
-  const [motion, setMotion] = useState("")
-  const [enlarged, setEnlarged] = useState(null)
-  const index = exampleProjects.findIndex((item) => item.slug === slug)
-  const prevProject = exampleProjects[(index - 1 + exampleProjects.length) % exampleProjects.length]
-  const nextProject = exampleProjects[(index + 1) % exampleProjects.length]
-
-  function cycle(dir) {
-    if (enlarged || index < 0) return
-    const target = dir > 0 ? nextProject : prevProject
-    dirRef.current = dir
-    navigate(`/example/${target.slug}`)
-  }
-
-  useEffect(() => {
-    if (!enlarged) return
-    const onKey = (event) => {
-      if (event.key === "Escape") setEnlarged(null)
-      if (event.key === "ArrowRight") {
-        setEnlarged((current) =>
-          current ? { ...current, index: (current.index + 1) % current.frames.length } : current,
-        )
-      }
-      if (event.key === "ArrowLeft") {
-        setEnlarged((current) =>
-          current
-            ? { ...current, index: (current.index - 1 + current.frames.length) % current.frames.length }
-            : current,
-        )
-      }
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [enlarged])
-
-  useEffect(() => {
-    if (enlarged) return
-    const onKey = (event) => {
-      const target = event.target
-      if (target instanceof Element && target.closest("video, input, textarea")) return
-      if (event.key === "ArrowRight") cycle(1)
-      if (event.key === "ArrowLeft") cycle(-1)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  })
-
-  useLayoutEffect(() => {
-    if (!project) return
-    document.title = `${project.title} · ${site.name}`
-    if (pageRef.current) pageRef.current.scrollTop = 0
-    setEnlarged(null)
-    if (!dirRef.current) return
-    setMotion(dirRef.current > 0 ? "is-next" : "is-prev")
-    dirRef.current = 0
-  }, [project])
-
-  if (!project) {
-    return <Navigate to="/" replace />
-  }
-
+function ProjectSheet({ project, pageRef, locked, inert, onEnlarge, onClose }) {
   const galleries = []
   const loose = []
   const notes = []
@@ -202,29 +137,14 @@ export default function ExampleProject() {
   if (loose.length) galleries.push({ gallery: true, blocks: packBlocks(loose) })
 
   return (
-    <div className="project-layer">
-      <div className="project-shield" />
-      {!enlarged && (
-        <>
-          <CycleArrow dir={-1} label={`Previous project: ${prevProject.title}`} onClick={() => cycle(-1)} />
-          <CycleArrow dir={1} label={`Next project: ${nextProject.title}`} onClick={() => cycle(1)} />
-        </>
-      )}
-      <div className="project-window">
-      <div ref={pageRef} className={enlarged ? "project-page is-locked" : "project-page"}>
-      <article
-        className={motion ? `project ${motion}` : "project"}
-        onAnimationEnd={(event) => {
-          if (event.target === event.currentTarget) setMotion("")
-        }}
-      >
+    <div className="project-sheet" inert={inert || undefined}>
+      <Link to="/" state={{ slug: project.slug }} className="sheet-close" aria-label="Close" onClick={onClose}>
+        <span aria-hidden="true">×</span>
+      </Link>
+      <div ref={pageRef} className={locked ? "project-page is-locked" : "project-page"}>
+      <article className="project">
         <header className="project-head">
-          <div className="project-title-row">
-            <h1>{project.title}</h1>
-            <Link to="/" state={{ slug: project.slug }} className="sheet-close" aria-label="Close">
-              <span aria-hidden="true">×</span>
-            </Link>
-          </div>
+          <h1>{project.title}</h1>
           <p className="project-year">{project.year}</p>
           <p className="project-kind">{project.kind}</p>
         </header>
@@ -241,14 +161,14 @@ export default function ExampleProject() {
               </div>
             </div>
             {[project.frames.slice(0, Math.ceil(project.frames.length / 2)), project.frames.slice(Math.ceil(project.frames.length / 2))].map(
-              (column, index) => (
-                <div className={index === 0 ? "flow-stage-col is-left" : "flow-stage-col is-right"} key={frameSrc(column[0])}>
+              (column, columnIndex) => (
+                <div className={columnIndex === 0 ? "flow-stage-col is-left" : "flow-stage-col is-right"} key={frameSrc(column[0])}>
                   {column.map((piece) => (
                     <FrameTile
                       key={frameSrc(piece)}
                       piece={piece}
                       onOpen={() =>
-                        setEnlarged({
+                        onEnlarge({
                           frames: project.frames,
                           index: project.frames.findIndex((frame) => frameSrc(frame) === frameSrc(piece)),
                         })
@@ -308,7 +228,7 @@ export default function ExampleProject() {
                       <FrameTile
                         key={frameSrc(piece)}
                         piece={piece}
-                        onOpen={() => setEnlarged({ frames, index: frames.findIndex((frame) => frameSrc(frame) === frameSrc(piece)) })}
+                        onOpen={() => onEnlarge({ frames, index: frames.findIndex((frame) => frameSrc(frame) === frameSrc(piece)) })}
                       />
                     ))}
                   </div>
@@ -319,22 +239,261 @@ export default function ExampleProject() {
         })}
 
         {notes.length > 0 && (
-        <ol className="flow">
-          {notes.map((item, index) => (
-            <li key={item.label}>
-              <span className="step-no">{pad(index + 1)}</span>
-              <div className="step">
-                <h2>{item.label}</h2>
-                <p>{item.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+          <ol className="flow">
+            {notes.map((item, noteIndex) => (
+              <li key={item.label}>
+                <span className="step-no">{pad(noteIndex + 1)}</span>
+                <div className="step">
+                  <h2>{item.label}</h2>
+                  <p>{item.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         )}
-
       </article>
       </div>
+    </div>
+  )
+}
+
+export default function ExampleProject() {
+  const { slug } = useParams()
+  const navigate = useNavigate()
+  const project = getExampleProject(slug)
+  const pageRef = useRef(null)
+  const cycleLock = useRef(false)
+  const targetRef = useRef(null)
+  const commitRef = useRef(() => {})
+  const [cycleDir, setCycleDir] = useState(0)
+  const [cycleRun, setCycleRun] = useState(false)
+  const [motionPhase, setMotionPhase] = useState("from")
+  const [enlarged, setEnlarged] = useState(null)
+  const closedRef = useRef(false)
+  const index = exampleProjects.findIndex((item) => item.slug === slug)
+  const count = exampleProjects.length
+  const at = (offset) => exampleProjects[(index + offset + count) % count]
+
+  function closeProject(event) {
+    event.preventDefault()
+    if (motionPhase === "out" || closedRef.current) return
+    if (motionPhase === "from" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      closedRef.current = true
+      navigate("/", { state: { slug: project.slug } })
+      return
+    }
+    setMotionPhase("out")
+  }
+
+  function cycle(dir) {
+    if (cycleLock.current || enlarged || index < 0 || motionPhase === "out") return
+    const target = at(dir > 0 ? 1 : -1)
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      navigate(`/example/${target.slug}`)
+      return
+    }
+    cycleLock.current = true
+    targetRef.current = target
+    setCycleDir(dir)
+  }
+
+  commitRef.current = () => {
+    if (!cycleLock.current || !targetRef.current) return
+    const target = targetRef.current
+    targetRef.current = null
+    cycleLock.current = false
+    setCycleDir(0)
+    setCycleRun(false)
+    navigate(`/example/${target.slug}`)
+  }
+
+  useEffect(() => {
+    if (!enlarged) return
+    const onKey = (event) => {
+      if (event.key === "Escape") setEnlarged(null)
+      if (event.key === "ArrowRight") {
+        setEnlarged((current) =>
+          current ? { ...current, index: (current.index + 1) % current.frames.length } : current,
+        )
+      }
+      if (event.key === "ArrowLeft") {
+        setEnlarged((current) =>
+          current
+            ? { ...current, index: (current.index - 1 + current.frames.length) % current.frames.length }
+            : current,
+        )
+      }
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [enlarged])
+
+  useEffect(() => {
+    if (enlarged) return
+    const onKey = (event) => {
+      const target = event.target
+      if (target instanceof Element && target.closest("video, input, textarea")) return
+      if (event.key === "ArrowRight") cycle(1)
+      if (event.key === "ArrowLeft") cycle(-1)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  })
+
+
+  useLayoutEffect(() => {
+    if (!cycleDir || cycleRun) return
+    let second = 0
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setCycleRun(true))
+    })
+    return () => {
+      cancelAnimationFrame(first)
+      if (second) cancelAnimationFrame(second)
+    }
+  }, [cycleDir, cycleRun])
+
+  useEffect(() => {
+    if (!cycleRun) return
+    const timer = window.setTimeout(() => commitRef.current(), 1100)
+    return () => window.clearTimeout(timer)
+  }, [cycleRun])
+
+  useLayoutEffect(() => {
+    let second = 0
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        setMotionPhase((phase) => (phase === "from" ? "in" : phase))
+      })
+    })
+    return () => {
+      cancelAnimationFrame(first)
+      if (second) cancelAnimationFrame(second)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (motionPhase !== "out") return
+    const timer = window.setTimeout(() => {
+      if (closedRef.current) return
+      closedRef.current = true
+      navigate("/", { state: { slug: project.slug } })
+    }, 1100)
+    return () => window.clearTimeout(timer)
+  }, [motionPhase, navigate, project])
+
+  useLayoutEffect(() => {
+    if (!project) return
+    document.title = `${project.title} · ${site.name}`
+    if (pageRef.current) pageRef.current.scrollTop = 0
+    setEnlarged(null)
+  }, [project])
+
+  if (!project) {
+    return <Navigate to="/" replace />
+  }
+
+  const slots =
+    cycleDir > 0
+      ? [
+          { project: at(-1), from: -1, to: -2 },
+          { project: at(0), from: 0, to: -1 },
+          { project: at(1), from: 1, to: 0 },
+          { project: at(2), from: 2, to: 1 },
+        ]
+      : cycleDir < 0
+        ? [
+            { project: at(-2), from: -2, to: -1 },
+            { project: at(-1), from: -1, to: 0 },
+            { project: at(0), from: 0, to: 1 },
+            { project: at(1), from: 1, to: 2 },
+          ]
+        : [
+            { project: at(-1), from: -1, to: -1 },
+            { project: at(0), from: 0, to: 0 },
+            { project: at(1), from: 1, to: 1 },
+          ]
+
+  return (
+    <div className={motionPhase === "out" ? "project-layer is-out" : motionPhase === "in" ? "project-layer is-in" : "project-layer is-from"}>
+      <div className="project-shield" />
+      {!enlarged && (
+        <>
+          <CycleArrow dir={-1} label={`Previous project: ${at(-1).title}`} onClick={() => cycle(-1)} />
+          <CycleArrow dir={1} label={`Next project: ${at(1).title}`} onClick={() => cycle(1)} />
+        </>
+      )}
+      <div
+        className={["project-stage", motionPhase === "in" ? "is-in" : "", motionPhase === "out" ? "is-out" : "", cycleDir ? "is-cycling" : ""]
+          .filter(Boolean)
+          .join(" ")}
+        onTransitionEnd={(event) => {
+          if (motionPhase !== "out" || event.target !== event.currentTarget || event.propertyName !== "transform") return
+          if (closedRef.current) return
+          closedRef.current = true
+          navigate("/", { state: { slug: project.slug } })
+        }}
+      >
+        {slots.map((slot) => {
+          const step = cycleRun ? slot.to : slot.from
+          const closing = cycleRun && slot.from === 0 && slot.to !== 0
+          const arriving = cycleRun && slot.to === 0 && slot.from !== 0
+          const open = step === 0 && !closing
+          const show = slot.from === 0 || slot.to === 0
+          const side = !cycleDir && slot.from !== 0
+          const className = [
+            "project-slot",
+            open ? "is-open" : "",
+            closing ? "is-closing" : "",
+            arriving ? "is-arriving" : "",
+            side ? "is-side" : "",
+          ]
+            .filter(Boolean)
+            .join(" ")
+          return (
+            <div
+              key={slot.project.slug}
+              className={className}
+              style={{ "--step": step, "--scale": step === 0 ? 1 : 0.933 }}
+              role={side ? "button" : undefined}
+              tabIndex={side ? 0 : undefined}
+              aria-label={side ? `${slot.from > 0 ? "Next" : "Previous"} project: ${slot.project.title}` : undefined}
+              aria-hidden={!open && !side ? true : undefined}
+              onClick={side ? () => cycle(slot.from > 0 ? 1 : -1) : undefined}
+              onKeyDown={
+                side
+                  ? (event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault()
+                        cycle(slot.from > 0 ? 1 : -1)
+                      }
+                    }
+                  : undefined
+              }
+              onTransitionEnd={
+                arriving
+                  ? (event) => {
+                      if (event.target !== event.currentTarget || event.propertyName !== "--step") return
+                      commitRef.current()
+                    }
+                  : undefined
+              }
+            >
+              {show ? (
+                <ProjectSheet
+                  project={slot.project}
+                  pageRef={slot.project.slug === project.slug ? pageRef : undefined}
+                  locked={Boolean(enlarged) && slot.project.slug === project.slug}
+                  inert={!open}
+                  onEnlarge={setEnlarged}
+                  onClose={closeProject}
+                />
+              ) : null}
+            </div>
+          )
+        })}
       </div>
+
 
       {enlarged && (
         <div

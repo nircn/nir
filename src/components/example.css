@@ -391,6 +391,9 @@
 }
 
 .arc-page {
+  --fit: 1;
+  --ox: 0px;
+  --oy: 0px;
   --color-background: transparent;
   --color-foreground: var(--ink);
   --color-muted-foreground: var(--muted);
@@ -430,6 +433,17 @@
   background: transparent;
 }
 
+@media (min-width: 761px) {
+  .arc-page .room-bar,
+  .arc-page .room-caption {
+    padding: calc(48px * var(--fit));
+  }
+
+  .arc-page .room-caption {
+    padding-bottom: calc(28px * var(--fit));
+  }
+}
+
 .brand-lockup {
   display: flex;
   flex-direction: column;
@@ -438,19 +452,19 @@
 }
 
 .arc-page .brand-lockup {
-  max-width: min(340px, 36vw);
+  max-width: calc(340px * var(--fit));
 }
 
 .arc-page .brand {
-  font-size: 3.4rem;
+  font-size: calc(3.4rem * var(--fit));
 }
 
 .arc-page .brand-role {
-  font-size: 1.36vh;
+  font-size: calc(17.7px * var(--fit));
 }
 
 .brand-about {
-  margin-top: 18px;
+  margin-top: calc(18px * var(--fit));
 }
 
 .brand-about p {
@@ -465,9 +479,9 @@
 }
 
 .arc-page .brand-about p {
-  font-size: 1.15vh;
-  line-height: 1.35;
-  margin-bottom: 0.7vh;
+  font-size: calc(16px * var(--fit));
+  line-height: 1.45;
+  margin-bottom: calc(10px * var(--fit));
 }
 
 .brand-about p:last-child {
@@ -480,31 +494,24 @@
   font-family: var(--helvetica);
 }
 
-.arc-page .acc-cap:not([data-narrow]) .acc-title {
-  font-weight: 500;
-  font-size: 5.2vh;
-}
-
-.arc-page .acc-cap:not([data-narrow]) .acc-meta {
-  margin-top: 0.8vh;
-  font-size: 1.36vh;
-  letter-spacing: 0.22em;
+.arc-page .acc-cap {
+  display: none;
 }
 
 .arc-page .acc-count {
-  font-size: 2.9vh;
+  font-size: calc(37.7px * var(--fit));
   font-weight: 400;
   letter-spacing: 0.04em;
   color: #d8d3c8;
 }
 
 .arc-page .room-contact-title {
-  font-size: 2.45vh;
+  font-size: calc(31.85px * var(--fit));
 }
 
 .arc-page .room-contact a,
 .arc-page .room-contact span {
-  font-size: 1.15vh;
+  font-size: calc(16px * var(--fit));
 }
 
 .acc-scroll {
@@ -520,7 +527,7 @@
 
 .acc-scroll svg {
   width: auto;
-  height: 75px;
+  height: calc(75px * var(--fit, 1));
   display: block;
 }
 
@@ -654,8 +661,8 @@
 .phone-caption span {
   margin-top: 8px;
   font-weight: 300;
-  font-size: 10px;
-  letter-spacing: 0.18em;
+  font-size: 16px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(243, 239, 230, 0.8);
 }
@@ -779,11 +786,6 @@
   color: var(--muted);
   white-space: nowrap;
   pointer-events: none;
-}
-
-.arc-page.is-behind .room-bar,
-.arc-page.is-behind .room-caption {
-  z-index: 510;
 }
 
 .arc-page.is-behind .acc-scroll,
