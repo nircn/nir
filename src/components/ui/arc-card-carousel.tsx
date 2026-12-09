@@ -84,18 +84,41 @@ export function wrapIndex(i: number, n: number): number {
 
 /**
  * The desktop composition is locked to the maximized view it was designed on
- * (2560×1300) and then scaled to fit whatever stage it lands on, so every
- * screen keeps the same proportions. `radius`, `hubX` and `hubY` stay in that
- * reference space. Card size, `s`, `ox` and `oy` are already in stage pixels.
+ * (2560×1300). That screen stays full size. A laptop, or a display at 125–150%,
+ * has a smaller CSS window, so the same frame is scaled to the largest size
+ * that still keeps the flat card on screen.
+ * `radius`, `hubX` and `hubY` stay in reference space. Card size, `s`, `ox`
+ * and `oy` are already in stage pixels.
  */
 const REF_W = 2560
 const REF_H = 1300
 
+export type ViewKind = "master" | "laptop" | "scaled" | "compact"
+
+/** Which screen this is. `master` is the 2560-wide design view. */
+export function viewOf(w: number, h: number): ViewKind {
+  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1
+  const screenH = typeof window === "undefined" ? h : window.screen?.height || h
+  if (w >= 2300 && h >= 1100) return "master"
+  const physH = screenH * dpr
+  if (h <= 860 || screenH <= 900 || physH <= 1200) return "laptop"
+  if (dpr >= 1.25 && dpr < 1.9) return "scaled"
+  return "compact"
+}
+
 export function geometry(w: number, h: number, scale = 1) {
-  // Width keeps the designed frame at full size on the 2560px view. Shorter,
-  // narrower screens shrink only enough to fit that same frame.
+  const view = viewOf(w, h)
   let s = w > 0 ? w / REF_W : 1
   if (h > 0 && w < REF_W - 1 && REF_H * s > h) s = h / REF_H
+  if (view !== "master") {
+    const flatX = REF_W * 0.61
+    const hubY = 0.475 * REF_H
+    const fitX = (w / 2 - 24) / (flatX + 425 - REF_W / 2)
+    const fitY = h > 0 ? (h / 2 - 16) / (hubY + 250 - REF_H / 2) : fitX
+    const fitTop = h > 0 ? (h / 2 - 16) / (REF_H / 2 - (hubY - 250)) : fitX
+    const fitted = Math.min(1, fitX, fitY, fitTop)
+    if (fitted > s) s = fitted
+  }
   const u = Math.min(REF_H, REF_W / 0.47) * scale
   return {
     cardW: 850 * s,
@@ -106,6 +129,7 @@ export function geometry(w: number, h: number, scale = 1) {
     s,
     ox: (w - REF_W * s) / 2,
     oy: (h - REF_H * s) / 2,
+    view,
   }
 }
 
@@ -236,6 +260,7 @@ export default function ArcCardCarousel({
     document.documentElement.style.setProperty("--fit", String(g.s))
     document.documentElement.style.setProperty("--ox", g.ox + "px")
     document.documentElement.style.setProperty("--oy", g.oy + "px")
+    document.documentElement.dataset.view = g.view
     const gap = Math.max(24, 0.06 * REF_H) * g.s
     const onRight = sideRef.current === "right"
     const flatRefX = onRight ? REF_W * 0.61 : g.hubX + g.radius
@@ -259,15 +284,18 @@ export default function ArcCardCarousel({
     const scroll = el.querySelector(".acc-scroll") as HTMLElement | null
     if (scroll) {
       scroll.style.top = hubY + "px"
-      scroll.style.right = g.ox + 36 * g.s + "px"
+      const inset = g.ox + 36 * g.s
+      scroll.style.right = (g.view === "master" ? inset : Math.max(18, inset)) + "px"
     }
     const num = countRef.current
     if (num) {
       const cardRight = centerX + g.cardW / 2
       const countGap = Math.max(28, REF_W * 0.04) * g.s
       const compRight = g.ox + REF_W * g.s
+      const placed = Math.min(cardRight + countGap, compRight - num.offsetWidth - 130 * g.s)
+      const limit = el.clientWidth - num.offsetWidth - 18
       num.style.top = hubY + "px"
-      num.style.left = Math.min(cardRight + countGap, compRight - num.offsetWidth - 130 * g.s) + "px"
+      num.style.left = (g.view === "master" ? placed : Math.max(18, Math.min(placed, limit))) + "px"
     }
   }, [])
 
@@ -332,11 +360,15 @@ export default function ArcCardCarousel({
       apply()
       const ro = new ResizeObserver(apply)
       ro.observe(el)
+      const dprQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+      dprQuery.addEventListener("change", apply)
       return () => {
         ro.disconnect()
+        dprQuery.removeEventListener("change", apply)
         document.documentElement.style.removeProperty("--fit")
         document.documentElement.style.removeProperty("--ox")
         document.documentElement.style.removeProperty("--oy")
+        delete document.documentElement.dataset.view
         const page = el.closest(".arc-page") as HTMLElement | null
         page?.style.removeProperty("--fit")
         page?.style.removeProperty("--ox")
