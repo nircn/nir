@@ -123,7 +123,8 @@ export function geometry(w: number, h: number, scale = 1) {
     const fitTop = h > 0 ? (h / 2 - 16) / (REF_H / 2 - (hubY - 250)) : fitRow
     s = Math.max(0.42, Math.min(1, fitRow, fitY, fitTop))
   }
-  const cardW = 850 * s
+  const reel = view === "laptop" ? 0.75 : 1
+  const cardW = 850 * s * reel
   const ox = (w - REF_W * s) / 2
   let columnX = ox + REF_W * 0.61 * s
   if (view !== "master") {
@@ -135,7 +136,8 @@ export function geometry(w: number, h: number, scale = 1) {
   const u = Math.min(REF_H, REF_W / 0.47) * scale
   return {
     cardW,
-    cardH: 500 * s,
+    cardH: 500 * s * reel,
+    reel,
     radius: 0.71 * u,
     hubX: 0.284 * u - 0.71 * u,
     hubY: 0.475 * REF_H,
@@ -328,11 +330,11 @@ export default function ArcCardCarousel({
       if (!el) continue
       const d = offsetOf(i, p, n)
       const x = right ? g.columnX : g.ox + (g.hubX + g.radius) * g.s
-      const y = g.oy + (g.hubY + d * pitch) * g.s
+      const y = g.oy + (g.hubY + d * pitch * g.reel) * g.s
       el.style.width = g.cardW + "px"
       el.style.height = g.cardH + "px"
       el.style.fontSize = g.cardH + "px"
-      el.style.borderRadius = radius * g.s + "px"
+      el.style.borderRadius = radius * g.s * g.reel + "px"
       el.classList.toggle("is-flat", Math.abs(d) < 0.45)
       el.style.transform = "translate3d(" + (x - g.cardW / 2).toFixed(2) + "px," + (y - g.cardH / 2).toFixed(2) + "px,0)"
       const frame = el.querySelector(".acc-frame") as HTMLElement | null
