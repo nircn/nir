@@ -467,7 +467,8 @@ a {
     border-radius 0.85s cubic-bezier(0.22, 1, 0.36, 1),
     --step 0.72s cubic-bezier(0.22, 1, 0.36, 1),
     --scale 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.72s ease;
+    background-color 0.72s ease,
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .project-layer.is-from .project-slot.is-side,
@@ -491,6 +492,17 @@ a {
 
 .project-layer.is-out .project-stage:not(.is-cycling) .project-slot.is-open .project-sheet {
   transition: opacity 0.28s ease;
+}
+
+@media (min-width: 761px) {
+  .project-layer.is-out .project-slot.is-open {
+    opacity: 0;
+  }
+
+  .project-layer.is-out .project-stage:not(.is-cycling) .project-slot.is-open .project-sheet {
+    opacity: 1;
+    transition: none;
+  }
 }
 
 .project-slot.is-arriving {
