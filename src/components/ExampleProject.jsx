@@ -257,8 +257,14 @@ function ProjectSheet({ project, pageRef, locked, inert, onEnlarge, onClose }) {
   )
 }
 
+function isPhone() {
+  return window.matchMedia("(max-width: 760px)").matches
+}
+
 function readThumb() {
-  const frame = document.querySelector(".acc-card.is-flat .acc-frame")
+  const frame = isPhone()
+    ? document.querySelector(".phone-frame.is-on")
+    : document.querySelector(".acc-card.is-flat .acc-frame")
   if (!(frame instanceof HTMLElement)) return null
   const rect = frame.getBoundingClientRect()
   if (rect.width < 20 || rect.height < 20) return null
@@ -392,7 +398,7 @@ export default function ExampleProject() {
       if (closedRef.current) return
       closedRef.current = true
       navigate("/", { state: { slug: project.slug } })
-    }, 1100)
+    }, isPhone() ? 520 : 1100)
     return () => window.clearTimeout(timer)
   }, [motionPhase, navigate, project])
 
@@ -459,7 +465,7 @@ export default function ExampleProject() {
             .filter(Boolean)
             .join(" ")
           const thumb = thumbRef.current
-          const morph = Boolean(thumb) && open && motionPhase !== "in"
+          const morph = Boolean(thumb) && open && (isPhone() ? motionPhase === "from" : motionPhase !== "in")
           return (
             <div
               key={slot.project.slug}
@@ -499,7 +505,8 @@ export default function ExampleProject() {
                   return
                 }
                 if (motionPhase !== "out" || !open) return
-                if (event.propertyName !== "width" && event.propertyName !== "top") return
+                const closingByFade = isPhone()
+                if (closingByFade ? event.propertyName !== "opacity" : event.propertyName !== "width" && event.propertyName !== "top") return
                 if (closedRef.current) return
                 closedRef.current = true
                 navigate("/", { state: { slug: project.slug } })

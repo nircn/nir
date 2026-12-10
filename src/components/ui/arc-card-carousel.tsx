@@ -90,7 +90,7 @@ export function wrapIndex(i: number, n: number): number {
  * The desktop composition is locked to the maximized view it was designed on
  * (2560×1300). That screen stays full size. A laptop, or a display at 125–150%,
  * has a smaller CSS window, so the column shrinks and shifts until the about
- * text, the caption, the card, and the count each have their own lane.
+ * text, the card, and the count each have their own lane.
  * `radius`, `hubX` and `hubY` stay in reference space. Card size, `s`, `ox`,
  * `oy` and `columnX` are already in stage pixels.
  */
@@ -114,12 +114,10 @@ export function geometry(w: number, h: number, scale = 1) {
   const view = viewOf(w, h)
   let s = w > 0 ? w / REF_W : 1
   if (h > 0 && w < REF_W - 1 && REF_H * s > h) s = h / REF_H
-  // Caption type is set in vh, so its lane follows the window height, not the card.
-  const captionW = Math.min(340, Math.max(150, 0.28 * h - 4))
-  const lane = captionW + 36 + 78
+  const gap = 48
   const rightRoom = 210
   if (view !== "master") {
-    const fitRow = w > 0 ? (w - lane - rightRoom) / (388 + 850) : s
+    const fitRow = w > 0 ? (w - gap - rightRoom) / (388 + 850) : s
     const hubY = 0.475 * REF_H
     const fitY = h > 0 ? (h / 2 - 16) / (hubY + 250 - REF_H / 2) : fitRow
     const fitTop = h > 0 ? (h / 2 - 16) / (REF_H / 2 - (hubY - 250)) : fitRow
@@ -129,7 +127,7 @@ export function geometry(w: number, h: number, scale = 1) {
   const ox = (w - REF_W * s) / 2
   let columnX = ox + REF_W * 0.61 * s
   if (view !== "master") {
-    const minLeft = 388 * s + lane
+    const minLeft = 388 * s + gap
     const maxLeft = Math.max(16, w - rightRoom - cardW)
     const designLeft = columnX - cardW / 2
     columnX = Math.min(maxLeft, Math.max(minLeft, designLeft)) + cardW / 2
@@ -190,19 +188,22 @@ const CSS =
   ".acc-card:hover> .acc-frame>img,.acc-card:focus-visible>.acc-frame>img,.acc-card:hover>.acc-frame>video,.acc-card:focus-visible>.acc-frame>video{filter:grayscale(var(--shade,1)) blur(9px)}" +
   ".acc-frame::after{content:\"\";position:absolute;inset:0;background:#ff2d2d;opacity:0;pointer-events:none;transition:opacity .4s ease;z-index:1}" +
   ".acc-card:hover>.acc-frame::after,.acc-card:focus-visible>.acc-frame::after{opacity:.55}" +
-  ".acc-side{position:absolute;top:50%;right:calc(100% + 78px);z-index:5;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;" +
-  "width:max-content;max-width:340px;overflow:hidden;text-align:left;color:#f3efe6;font-family:var(--helvetica,sans-serif);pointer-events:none;opacity:0}" +
+  ".acc-scrim{position:absolute;left:0;right:0;bottom:0;height:52%;z-index:2;pointer-events:none;opacity:0;" +
+  "background:linear-gradient(to top,rgba(0,0,0,.78) 0%,rgba(0,0,0,.4) 48%,transparent 100%)}" +
+  ".acc-side{position:absolute;left:20px;bottom:18px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;" +
+  "width:max-content;max-width:calc(100% - 40px);text-align:left;color:#f3efe6;font-family:var(--helvetica,sans-serif);pointer-events:none;opacity:0;" +
+  "text-shadow:0 1px 12px rgba(0,0,0,.72)}" +
   ".acc-side strong{font-weight:500;font-size:calc(4.2vh - 4px);letter-spacing:-.035em;line-height:.98}" +
   ".acc-side .acc-tag,.acc-side .acc-year{font-weight:300;font-size:calc(2vh - 4px);letter-spacing:.22em;text-transform:uppercase;color:rgba(243,239,230,.82)}" +
   ".acc-side .acc-tag{margin-top:.7em}" +
   ".acc-side .acc-year{margin-top:.45em}" +
   ".acc-view{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;" +
   "color:var(--color-foreground,#f3efe6);font-family:var(--helvetica,sans-serif);font-weight:500;" +
-  "font-size:calc(56px * var(--fit, 1));letter-spacing:.12em;text-transform:uppercase;opacity:0;pointer-events:none;" +
+  "font-size:calc(22px * var(--fit, 1));letter-spacing:.12em;text-transform:uppercase;opacity:0;pointer-events:none;" +
   "transform:rotate(calc(var(--rot,0deg) * -1));transition:opacity .35s ease}" +
   ".acc-card:focus-visible .acc-view{opacity:1}" +
   ".acc-cursor{position:fixed;z-index:1000;margin:0;left:0;top:0;opacity:0;pointer-events:none;white-space:nowrap;" +
-  "color:#f3efe6;font-family:var(--helvetica,sans-serif);font-weight:500;font-size:calc(56px * var(--fit, 1));letter-spacing:.12em;" +
+  "color:#f3efe6;font-family:var(--helvetica,sans-serif);font-weight:500;font-size:calc(22px * var(--fit, 1));letter-spacing:.12em;" +
   "text-transform:uppercase;transform:translate(-50%,-50%);text-shadow:0 2px 18px rgba(0,0,0,.45)}" +
   ".acc-card:focus-visible{outline:2px solid var(--color-primary);outline-offset:3px}" +
   ".acc-cap{position:absolute;right:6vw;transform:translateY(-50%);color:var(--color-foreground);pointer-events:none}" +
@@ -336,8 +337,11 @@ export default function ArcCardCarousel({
       el.style.transform = "translate3d(" + (x - g.cardW / 2).toFixed(2) + "px," + (y - g.cardH / 2).toFixed(2) + "px,0)"
       const frame = el.querySelector(".acc-frame") as HTMLElement | null
       if (frame) frame.style.transform = "scale(" + (1 + 0.07 * Math.max(0, 1 - Math.abs(d))).toFixed(4) + ")"
+      const fade = String(Math.max(0, 1 - Math.abs(d)))
+      const scrim = el.querySelector(".acc-scrim") as HTMLElement | null
+      if (scrim) scrim.style.opacity = fade
       const side = el.querySelector(".acc-side") as HTMLElement | null
-      if (side) side.style.opacity = String(Math.max(0, 1 - Math.abs(d)))
+      if (side) side.style.opacity = fade
       el.style.setProperty("--shade", Math.min(1, Math.abs(d) / 0.45).toFixed(3))
       el.style.setProperty("--rot", "0deg")
       el.style.zIndex = String(Math.round(1000 - Math.abs(d) * 10))
@@ -580,14 +584,15 @@ export default function ArcCardCarousel({
                 <img src={it.src} alt={it.alt ?? ""} draggable={false} decoding="async" />
               )}
               <span className="acc-view">View project</span>
+              <span className="acc-scrim" aria-hidden="true" />
+              {(it.title || it.tagline || it.year) && (
+                <div className="acc-side">
+                  {it.title && <strong>{it.title}</strong>}
+                  {it.tagline && <span className="acc-tag">{it.tagline}</span>}
+                  {it.year && <span className="acc-year">{it.year}</span>}
+                </div>
+              )}
             </div>
-            {(it.title || it.tagline || it.year) && (
-              <div className="acc-side">
-                {it.title && <strong>{it.title}</strong>}
-                {it.tagline && <span className="acc-tag">{it.tagline}</span>}
-                {it.year && <span className="acc-year">{it.year}</span>}
-              </div>
-            )}
           </div>
         ))}
         <p ref={countRef} className="acc-count">

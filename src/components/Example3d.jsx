@@ -195,10 +195,38 @@ function MobileFrames({ start, onOpen }) {
   )
 }
 
+function InfoWindow({ onClose }) {
+  const [leaving, setLeaving] = useState(false)
+  const close = () => {
+    setLeaving(true)
+    window.setTimeout(onClose, 280)
+  }
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") close()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+  return (
+    <div className={leaving ? "info-layer is-out" : "info-layer"} onClick={close}>
+      <div className="info-window" role="dialog" aria-modal="true" aria-label="Info" onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="info-close" aria-label="Close" onClick={close}>
+          <span aria-hidden="true">×</span>
+        </button>
+        {site.about.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function Example3d() {
   const location = useLocation()
   const navigate = useNavigate()
   const phone = usePhone()
+  const [infoOpen, setInfoOpen] = useState(false)
   const projectOpen = /^\/example\/[^/]+/.test(location.pathname)
   const start = Math.max(
     0,
@@ -225,13 +253,20 @@ export default function Example3d() {
           <Link to="/" className="brand" aria-label={`${site.name}, ${site.discipline}`}>
             <BrandMark />
           </Link>
-          <div className="brand-about">
-            {site.about.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </div>
+          {phone ? (
+            <button type="button" className="brand-info" onClick={() => setInfoOpen(true)}>
+              Info
+            </button>
+          ) : (
+            <div className="brand-about">
+              {site.about.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          )}
         </div>
       </header>
+      {phone && infoOpen ? <InfoWindow onClose={() => setInfoOpen(false)} /> : null}
 
       {phone ? (
         <MobileFrames start={start} onOpen={(next) => navigate(`/example/${pieces[next].slug}`)} />
@@ -251,7 +286,6 @@ export default function Example3d() {
 
       <footer className={phone ? "room-caption is-phone" : "room-caption"}>
         <nav className="room-contact" aria-label="Contact">
-          <p className="room-contact-title">Contact</p>
           {contact.map((item) =>
             item.href ? (
               <a

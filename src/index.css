@@ -1147,12 +1147,52 @@ a {
   }
 
   .project {
-    padding: 28px 52px 72px;
+    padding: 58px 0 64px;
+  }
+
+  .project-head,
+  .lede,
+  .facts {
+    padding-left: 20px;
+    padding-right: 20px;
   }
 
   .project-slot {
-    left: 40px;
-    width: calc(100% - 80px);
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .project-slot.is-open {
+    transition:
+      top 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      left 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      --step 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+      --scale 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.72s ease,
+      opacity 0.45s ease;
+  }
+
+  .project-layer.is-out .project-slot.is-open {
+    opacity: 0;
+  }
+
+  .project-layer .project-slot.is-side {
+    visibility: hidden;
+  }
+
+  .project-layer.is-out .project-shield {
+    transition-duration: 0.45s;
+  }
+
+  .project-layer.is-out .project-stage:not(.is-cycling) .project-slot.is-open .project-sheet {
+    opacity: 1;
+    transition: none;
   }
 
   .project-arrow {
@@ -1167,6 +1207,11 @@ a {
     height: 22px;
   }
 
+  .project-arrow {
+    top: 212px;
+    transform: none;
+  }
+
   .project-arrow.is-prev {
     left: 8px;
   }
@@ -1176,16 +1221,22 @@ a {
   }
 
   .project-head h1 {
-    font-size: clamp(2.5rem, 12vw, 3.25rem);
-    line-height: 0.95;
+    font-size: clamp(1.45rem, 6vw, 1.8rem);
+    line-height: 1;
+  }
+
+  .project-year,
+  .project-kind {
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
   }
 
   .project-year {
-    margin-top: 16px;
+    margin-top: 10px;
   }
 
   .project-kind {
-    margin-top: 6px;
+    margin-top: 4px;
   }
 
   .lede {
@@ -1193,24 +1244,53 @@ a {
   }
 
   .hero {
-    margin-top: 28px;
+    margin-top: 16px;
+    width: 100%;
+  }
+
+  .hero.hero-film {
+    aspect-ratio: 16 / 9;
+  }
+
+  .hero.hero-portrait {
+    width: min(92vw, 460px);
   }
 
   .shot-box {
-    margin-top: 28px;
+    margin-top: 32px;
     padding: 20px 0 0;
     border-width: 1px 0 0;
+  }
+
+  .shot-title {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .flow-bento,
+  .flow-bento-grid {
+    gap: 8px;
+  }
+
+  .flow-bento-single .flow-film,
+  .flow-bento-single.is-wide .flow-film {
+    aspect-ratio: 4 / 3;
+  }
+
+  .flow-bento-grid .flow-film {
+    aspect-ratio: 4 / 5;
   }
 
   .flow-stage,
   .flow-stage.is-portrait {
     aspect-ratio: auto;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     grid-template-areas:
-      "film film"
-      "left right";
+      "film"
+      "left"
+      "right";
     align-items: start;
-    margin-top: 28px;
+    margin-top: 16px;
   }
 
   .flow-stage.is-portrait .flow-stage-col {
@@ -1218,10 +1298,15 @@ a {
     grid-template-rows: none;
   }
 
-  .flow-stage.is-portrait .flow-stage-col .flow-film,
+  .flow-stage.is-portrait .flow-stage-col .flow-film {
+    aspect-ratio: 3 / 4;
+    height: auto;
+  }
+
   .flow-stage.is-portrait .flow-stage-film .hero,
   .flow-stage.is-portrait .hero.hero-portrait {
     aspect-ratio: 9 / 16;
+    width: min(92vw, 460px);
     height: auto;
   }
 
@@ -1236,12 +1321,14 @@ a {
   }
 
   .flow-bento-single .flow-film {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 4 / 3;
     height: auto;
   }
 
-  .flow-grid .flow-film.is-portrait {
-    max-width: min(420px, 100%);
+  .flow-grid .flow-film.is-portrait,
+  .flow-stage-col .flow-film {
+    max-width: 100%;
+    aspect-ratio: 3 / 4;
   }
 }
 .facts dt,
