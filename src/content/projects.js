@@ -27,7 +27,7 @@ export const contact = [
   { label: "Email", href: "mailto:nir1237@gmail.com" },
   { label: "Instagram", href: "https://www.instagram.com/nircn/" },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/nir-cohen-a506ab180" },
-  { label: "CV", href: asset("nir-cohen-cv-software-2026.pdf") },
+  { label: "CV", href: asset("nir-cohen-cv-updated-2026.pdf") },
 ]
 
 export const projects = []
